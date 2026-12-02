@@ -1,14 +1,15 @@
 // ============================================================================
 // ARCHIVO: layout_arcano.js
 // Layout Maestro GIGA SEO + Diorama 2.5D GPU (0 Re-renders) + Grimorio Polimórfico
-// Incluye Selector de 5 Octavas, Cábala/Qliphoth, Clínica Junguiana y Psicomagia
+// + Enciclopedia Iconográfica Rider-Waite-Smith (1909) integrada en React
+// + Puertas de entrada directas a las 6 tiradas + Footer SEO global completo
 // Compatible con protocolo local file:/// (Sin bloqueo CORS de Babel y con Scope Aislado)
 // ============================================================================
 
 const LAYOUT_ARCANO_SOURCE = `
 const { useState, useEffect, useRef, useMemo, useCallback, memo } = React;
 const BASE_PREFIX = (typeof window !== 'undefined' && typeof window.__VELO_BASE_PREFIX__ === 'string') ? window.__VELO_BASE_PREFIX__ : '';
-const SITE_ORIGIN = 'https://emibaio.github.io/oraculo-v5/';
+const SITE_ORIGIN = 'https://emibaio.github.io/oraculo-rework-v3-2/';
 const resolveSitePath = (rel) => {
   if (!rel) return BASE_PREFIX;
   if (rel.startsWith('http://') || rel.startsWith('https://') || rel.startsWith('data:') || rel.startsWith('../')) return rel;
@@ -22,10 +23,8 @@ const getNeighborHref = (c) => {
 };
 const isStaticMode = () => Boolean(typeof window !== 'undefined' && window.TarotRouter && window.TarotRouter.isStaticCardPage && window.TarotRouter.isStaticCardPage());
 const sound = window.sound;
-const SharedArtDefs = window.SharedArtDefs;
-const ArcanaDioramaArt = window.ArcanaDioramaArt;
+const TarotCardArt = window.TarotCardArt || window.ArcanaDioramaArt;
 
-// Copia segura al portapapeles: delega en window.copyTextSafe (motor_tarot.js)
 function copyTextSafe(text) {
   if (!text) return Promise.resolve(false);
   if (typeof window.copyTextSafe === 'function') {
@@ -80,7 +79,6 @@ const CheckCircle2 = ({ className = "w-4 h-4" }) => (
   </svg>
 );
 
-// --- CONCILIO DEL VELO ASTRAL (Lee de concilio_tarotistas.js con respaldo local) ---
 const FALLBACK_CONCILIO = [
   { id: 'sofia', name: 'Sofía Lindholm', image: 'img/concilio/sofia.webp', sigil: '☉', role: 'Tarot Contemporáneo, Pedagogía Simbólica y Lectura Evolutiva', shortCredential: '7 años de práctica con el mazo Rider-Waite-Smith', cardBio: 'Especializada en traducir la simbología clásica a lecturas directas y aplicables a decisiones cotidianas.' },
   { id: 'miriam', name: 'Miriam Al-Zahra', image: 'img/concilio/miriam.webp', sigil: '✡', role: 'Cábala Hermética, Astrología Tradicional y Revisión Esotérica', shortCredential: '16 años de investigación en cábala y astrología clásica', cardBio: 'Investigadora de correspondencias astrológicas, letras hebreas y senderos del Árbol de la Vida.' },
@@ -132,8 +130,200 @@ const CouncilPortrait = memo(function CouncilPortrait({ member, accent = 'gold' 
   );
 });
 
-// --- DIORAMA 2.5D OPTIMIZADO: TRANSFORMACIONES DIRECTAS EN GPU (0 RE-RENDERS POR PIXEL) ---
-const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, activeNode, onSelectNode, isReversed, setIsReversed }) {
+const SimbologiaLaminaSection = memo(function SimbologiaLaminaSection({ simbologia, cardSlug, cardName, isReversed, highlighted }) {
+  const [activePinId, setActivePinId] = useState(null);
+  const wrapperRef = useRef(null);
+
+  useEffect(() => {
+    setActivePinId(null);
+  }, [cardSlug]);
+
+  useEffect(() => {
+    if (activePinId === null) return undefined;
+    const onDocClick = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setActivePinId(null);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setActivePinId(null);
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activePinId]);
+
+  if (!simbologia) return null;
+
+  const nodos = Array.isArray(simbologia.nodos_calibrados) ? simbologia.nodos_calibrados : [];
+  const activePin = nodos.find((n) => n.id === activePinId) || null;
+  const activePinTop = activePin ? (isReversed ? 100 - Number(activePin.y) : Number(activePin.y)) : 50;
+  const doubleNl = String.fromCharCode(10) + String.fromCharCode(10);
+  const parrafosEscena = String(simbologia.la_escena || '').split(doubleNl).filter((p) => p.trim());
+  const imgSrc = resolveSitePath("img/cartas/" + cardSlug + ".webp");
+
+  return (
+    <section
+      id="simbologia-ilustracion"
+      aria-labelledby="titulo-simbologia"
+      className={"simbologia-seccion scroll-mt-20" + (highlighted ? " simbologia-destacada" : "")}
+    >
+      <header className="simbologia-header">
+        <p className="simbologia-eyebrow">
+          Enciclopedia Iconográfica · Rider-Waite-Smith (1909) · {simbologia.palo} · {simbologia.numeral}
+        </p>
+        <h2 id="titulo-simbologia">{simbologia.titulo_seo}</h2>
+        <p className="simbologia-bajada">{simbologia.subtitulo_editorial}</p>
+      </header>
+
+      <div className="simbologia-intro-grid">
+        <div className="simbologia-figura-col">
+          <div ref={wrapperRef} className="carta-imagen-wrapper">
+            <img
+              src={imgSrc}
+              width="440"
+              height="768"
+              loading="lazy"
+              decoding="async"
+              alt={"Ilustración Rider-Waite-Smith de " + (simbologia.nombre || cardName) + " con 3 nodos simbólicos"}
+              style={{
+                transform: isReversed ? 'rotate(180deg)' : 'none',
+                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)'
+              }}
+              className="rounded-xl bg-[#f2e8d2] border-2 border-[#d4af37]/75 shadow-xl"
+            />
+            {nodos.length > 0 && (
+              <div className="nodos-capa-interactiva">
+                {nodos.map((nodo, idx) => {
+                  const nx = isReversed ? 100 - Number(nodo.x) : Number(nodo.x);
+                  const ny = isReversed ? 100 - Number(nodo.y) : Number(nodo.y);
+                  const isAct = activePinId === nodo.id;
+                  return (
+                    <button
+                      key={nodo.id}
+                      type="button"
+                      className={"nodo-simbolo" + (isAct ? " activo" : "")}
+                      style={{ left: nx + "%", top: ny + "%" }}
+                      aria-expanded={isAct ? "true" : "false"}
+                      aria-label={nodo.titulo + ": " + nodo.resumen}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        sound?.playSkyrimNodeChime?.(idx);
+                        setActivePinId(isAct ? null : nodo.id);
+                      }}
+                    >
+                      <span className="nodo-pulso" aria-hidden="true" />
+                      <span className="nodo-numero">{nodo.id}</span>
+                    </button>
+                  );
+                })}
+                {activePin && (
+                  <div
+                    className={"nodo-popover" + (activePinTop > 66 ? " pos-arriba" : "")}
+                    role="status"
+                    aria-live="polite"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      className="nodo-popover-cerrar"
+                      aria-label="Cerrar detalle"
+                      onClick={() => setActivePinId(null)}
+                    >
+                      ×
+                    </button>
+                    <strong className="nodo-popover-titulo">{activePin.titulo}</strong>
+                    <p className="nodo-popover-texto">{activePin.resumen}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <p className="simbologia-figura-pie">
+            Tocá los 3 puntos dorados sobre la carta para inspeccionar sus claves visuales{isReversed ? " (espejados en Modo Sombra)" : ""}.
+          </p>
+        </div>
+
+        <div className="simbologia-bloque simbologia-escena" style={{ marginTop: 0 }}>
+          <h3>La escena en detalle</h3>
+          {parrafosEscena.map((p, idx) => (
+            <p key={idx}>{p.trim()}</p>
+          ))}
+        </div>
+      </div>
+
+      {Array.isArray(simbologia.simbolos) && simbologia.simbolos.length > 0 && (
+        <div className="simbologia-bloque">
+          <h3>Desglose símbolo por símbolo</h3>
+          <div className="simbolos-grid">
+            {simbologia.simbolos.map((s, idx) => (
+              <article key={idx} className="simbolo-card">
+                <header className="simbolo-card-header">
+                  <h4>{s.nombre}</h4>
+                  <span className="simbolo-ubicacion">{s.ubicacion}</span>
+                </header>
+                <p>{s.significado}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {Array.isArray(simbologia.paleta_colores) && simbologia.paleta_colores.length > 0 && (
+        <div className="simbologia-bloque">
+          <h3>Clave cromática de la carta</h3>
+          <ul className="paleta-grid">
+            {simbologia.paleta_colores.map((c, idx) => (
+              <li key={idx} className="color-swatch-item">
+                <span className="color-muestra" style={{ backgroundColor: c.hex }} aria-hidden="true" />
+                <div className="color-info">
+                  <div className="color-encabezado">
+                    <strong>{c.color}</strong>
+                    <code>{c.hex}</code>
+                  </div>
+                  <p className="color-presencia">{c.presencia}</p>
+                  <p className="color-significado">{c.significado}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {simbologia.detalle_oculto && (
+        <aside className="simbologia-detalle-oculto">
+          <span className="detalle-oculto-etiqueta">✦ Detalle que casi todos pasan por alto</span>
+          <h3>{simbologia.detalle_oculto.titulo}</h3>
+          <p>{simbologia.detalle_oculto.explicacion}</p>
+        </aside>
+      )}
+
+      {simbologia.lectura_invertida_visual && (
+        <div className={"simbologia-bloque simbologia-sombra" + (isReversed ? " sombra-activa" : "")} data-bloque-sombra>
+          <h3>Lectura visual en Modo Sombra (Carta Invertida)</h3>
+          <p>{simbologia.lectura_invertida_visual}</p>
+        </div>
+      )}
+
+      {Array.isArray(simbologia.preguntas_seo) && simbologia.preguntas_seo.length > 0 && (
+        <div className="simbologia-bloque simbologia-faq">
+          <h3>Preguntas frecuentes sobre la ilustración</h3>
+          {simbologia.preguntas_seo.map((faq, idx) => (
+            <details key={idx} className="simbologia-faq-item" open={idx === 0}>
+              <summary>{faq.pregunta}</summary>
+              <p>{faq.respuesta}</p>
+            </details>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+});
+
+const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, activeNode, onSelectNode, isReversed, setIsReversed, hasSimbologia, onScrollToSimbologia }) {
   const cardRef = useRef(null);
   const glareRef = useRef(null);
   const rafRef = useRef(0);
@@ -184,7 +374,7 @@ const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, acti
   const dynamicAltText = card.imageAlt || "Ilustración esotérica de la carta " + card.name + " (" + card.numeral + ") del Tarot Velo Astral: " + card.subtitle + ". Destacan los símbolos " + (card.nodes || []).map((n) => n.title).join(", ") + ".";
 
   return (
-    <div className="flex flex-col items-center gap-6" style={{ perspective: '1300px' }}>
+    <div className="flex flex-col items-center gap-4" style={{ perspective: '1300px' }}>
       <div
         ref={cardRef}
         role="img"
@@ -199,7 +389,7 @@ const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, acti
             ? "0 25px 60px -10px rgba(0,0,0,0.95), 0 0 45px rgba(168, 85, 247, 0.55)"
             : "0 25px 60px -10px rgba(0,0,0,0.95), 0 0 40px " + (card.palette?.glow || "rgba(251,191,36,0.5)")
         }}
-        className={"relative w-[236px] h-[374px] sm:w-[265px] sm:h-[420px] rounded-2xl bg-[#07050a] ring-2 ring-offset-4 ring-offset-[#07040e] cursor-grab active:cursor-grabbing select-none transition-shadow duration-500 " + (isReversed ? "ring-purple-400" : "ring-amber-300")}
+        className={"relative w-[224px] h-[390px] sm:w-[252px] sm:h-[438px] rounded-2xl bg-[#07050a] ring-2 ring-offset-4 ring-offset-[#07040e] cursor-grab active:cursor-grabbing select-none transition-shadow duration-500 " + (isReversed ? "ring-purple-400" : "ring-amber-300")}
       >
         <span className="sr-only">{dynamicAltText}</span>
 
@@ -211,9 +401,7 @@ const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, acti
             transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)'
           }}
         >
-          <div className="absolute inset-1 rounded-xl overflow-hidden" style={{ transform: 'translateZ(-32px)' }}><ArcanaDioramaArt card={card} layer="background" /></div>
-          <div className="absolute inset-0 pointer-events-none" style={{ transform: 'translateZ(10px)' }}><ArcanaDioramaArt card={card} layer="midground" /></div>
-          <div className="absolute inset-0 pointer-events-none" style={{ transform: 'translateZ(28px)' }}><ArcanaDioramaArt card={card} layer="character" /></div>
+          <div className="absolute inset-1 rounded-xl overflow-hidden pointer-events-none" style={{ transform: 'translateZ(12px)' }}>{TarotCardArt && <TarotCardArt card={card} priority={true} />}</div>
 
           <div className="absolute inset-0" style={{ transform: 'translateZ(46px)' }}>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full pointer-events-none">
@@ -238,11 +426,8 @@ const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, acti
               );
             })}
           </div>
-
-          <div className="absolute inset-0 pointer-events-none" style={{ transform: 'translateZ(54px)' }}><ArcanaDioramaArt card={card} layer="frame" /></div>
         </div>
 
-        {/* Brillo especular GPU por translate3d (0 repaint de gradiente) */}
         <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none mix-blend-screen" style={{ transform: 'translateZ(60px)' }}>
           <div
             ref={glareRef}
@@ -277,6 +462,17 @@ const RevealedCardDiorama25D = memo(function RevealedCardDiorama25D({ card, acti
           {isReversed ? 'Enderezar Carta (Modo Luz)' : 'Invertir Arcano (Modo Sombra)'}
         </span>
       </button>
+
+      {hasSimbologia && (
+        <a
+          href="#simbologia-ilustracion"
+          onClick={onScrollToSimbologia}
+          className="btn-simbologia-lamina font-ui inline-flex items-center justify-center gap-2.5 px-6 py-2.5 rounded-full border border-[#d4af37]/75 bg-gradient-to-r from-[#121c38] via-[#1c2b54] to-[#121c38] text-amber-100 hover:text-white hover:border-amber-300 hover:scale-105 text-xs uppercase tracking-[0.1em] font-semibold shadow-[0_6px_22px_rgba(212,175,55,0.22)] transition-all duration-200 cursor-pointer no-underline"
+        >
+          <Eye className="w-4 h-4 text-amber-300 flex-shrink-0" />
+          <span>Simbología de la Carta</span>
+        </a>
+      )}
     </div>
   );
 });
@@ -289,15 +485,23 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
   const [octaveIdx, setOctaveIdx] = useState(0);
   const [copied, setCopied] = useState(false);
   const [actSealed, setActSealed] = useState(false);
+  const [simbRev, setSimbRev] = useState(0);
+  const [simbHighlight, setSimbHighlight] = useState(false);
   const shareTimerRef = useRef(null);
+  const highlightTimerRef = useRef(null);
 
   useEffect(() => {
+    const onSimbReady = () => setSimbRev((v) => v + 1);
+    window.addEventListener('velo-simbologia-ready', onSimbReady);
+    window.addEventListener('velo-grimorio-ready', onSimbReady);
     return () => {
+      window.removeEventListener('velo-simbologia-ready', onSimbReady);
+      window.removeEventListener('velo-grimorio-ready', onSimbReady);
       if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
     };
   }, []);
 
-  // Resolver la carta en la octava (0..4) y polaridad (Solar/Lunar) activas
   const activeCard = useMemo(() => {
     if (!card) return null;
     if (window.TAROT_DB && typeof window.TAROT_DB.resolveCardAtOctave === 'function') {
@@ -306,10 +510,22 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
     return card;
   }, [card, isReversed, octaveIdx]);
 
+  const cardSlug = useMemo(() => {
+    if (card?.slug) return String(card.slug).toLowerCase();
+    if (window.TarotRouter && typeof window.TarotRouter.slugify === 'function' && card?.name) {
+      return window.TarotRouter.slugify(card.name);
+    }
+    return '';
+  }, [card?.slug, card?.name]);
+
+  const simbologiaData = useMemo(() => {
+    if (!cardSlug || typeof window === 'undefined' || !window.SIMBOLOGIA_ILUSTRACIONES) return null;
+    return window.SIMBOLOGIA_ILUSTRACIONES[cardSlug] || null;
+  }, [cardSlug, simbRev]);
+
   const [activeNode, setActiveNode] = useState(activeCard?.nodes?.[0] || null);
   const { author, reviewer } = useMemo(() => getAuthorPairForCard(card?.id), [card?.id]);
 
-  // Resetear al cambiar de carta en el enrutador
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const startShadow = params.get('modo') === 'sombra' || params.get('invertida') === '1';
@@ -317,7 +533,23 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
     setOctaveIdx(0);
   }, [card?.id]);
 
-  // Actualizar el nodo seleccionado y estado del sello al cambiar polaridad o carta
+  useEffect(() => {
+    if (!simbologiaData) return;
+    if (window.location.hash === '#simbologia-ilustracion') {
+      const t = setTimeout(() => {
+        const el = document.getElementById('simbologia-ilustracion');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setSimbHighlight(true);
+          if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+          highlightTimerRef.current = setTimeout(() => setSimbHighlight(false), 1600);
+        }
+      }, 120);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [simbologiaData, cardSlug]);
+
   useEffect(() => {
     if (!activeCard) return;
     setActiveNode((prev) => {
@@ -328,6 +560,20 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
       setActSealed(window.TAROT_DB.isPsychomagicActSealed(activeCard.id, isReversed));
     }
   }, [activeCard, isReversed]);
+
+  const handleScrollToSimbologia = useCallback((e) => {
+    const el = document.getElementById('simbologia-ilustracion');
+    if (!el) return;
+    e.preventDefault();
+    sound?.playHarpNote?.(3);
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setSimbHighlight(true);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setSimbHighlight(false), 1400);
+    try {
+      window.history.replaceState(null, '', '#simbologia-ilustracion');
+    } catch (_) {}
+  }, []);
 
   const handleSealAct = useCallback(() => {
     if (!activeCard) return;
@@ -387,6 +633,14 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
     }
   ];
 
+  const simbologiaFaqEntities = (simbologiaData && Array.isArray(simbologiaData.preguntas_seo))
+    ? simbologiaData.preguntas_seo.map((item) => ({
+        "@type": "Question",
+        "name": item.pregunta,
+        "acceptedAnswer": { "@type": "Answer", "text": item.respuesta }
+      }))
+    : [];
+
   const jsonLdSchema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -425,17 +679,15 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           "@type": "Question",
           "name": f.question,
           "acceptedAnswer": { "@type": "Answer", "text": f.answer }
-        }))
+        })).concat(simbologiaFaqEntities)
       }
     ]
   };
 
   return (
     <div style={{ background: 'radial-gradient(ellipse at 50% 25%, #190e30 0%, #090510 55%, #040207 100%)' }} className="min-h-screen text-amber-50 selection:bg-amber-400 selection:text-black">
-      {SharedArtDefs && <SharedArtDefs />}
       {!isStaticMode() && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }} />}
 
-      {/* Cabecera sticky opaca para 60+ FPS al scrollear */}
       <header className="sticky top-0 z-50 bg-[#040207] border-b border-[#d4af37]/35 shadow-[0_8px_24px_rgba(0,0,0,0.85)] px-3 sm:px-8 py-2.5 sm:py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" className="font-ui text-xs sm:text-[13px] uppercase tracking-[0.08em] sm:tracking-[0.1em] text-amber-200/95 flex items-center min-w-0">
@@ -461,7 +713,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-14">
-        {/* CABECERA MAGISTRAL DEL ARCANO */}
         <header className="text-center space-y-4">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-ui inline-block px-4 py-1 rounded-full bg-amber-500/10 border border-amber-400/40 text-xs uppercase tracking-[0.08em] text-amber-300">
@@ -479,7 +730,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
             “{activeCard.subtitle}”
           </p>
 
-          {/* SELECTOR DE LAS 5 OCTAVAS POLIMÓRFICAS (PARA ARCANOS MAYORES) */}
           {isMajor && (
             <div className="pt-2 flex flex-col items-center gap-2">
               <span className="font-ui text-xs uppercase tracking-[0.12em] text-amber-300/95">
@@ -530,7 +780,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           )}
         </header>
 
-        {/* LA VOZ DEL ARQUETIPO Y AXIOMA HERMÉTICO */}
         {activeCard.oracleVoice && (
           <section className={"p-6 sm:p-8 rounded-3xl border-2 shadow-xl space-y-3 " + (isReversed ? "bg-gradient-to-r from-[#1c0d2b] via-[#0c0614] to-[#1c0d2b] border-purple-400/60" : "bg-gradient-to-r from-[#241606] via-[#0d0716] to-[#241606] border-[#d4af37]/70")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -555,7 +804,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </section>
         )}
 
-        {/* MAPA DE LECTURA RÁPIDA */}
         <nav aria-label="Mapa de lectura" className="p-5 rounded-2xl bg-[#090513]/85 border border-[#d4af37]/40">
           <h2 className="font-ui text-xs uppercase tracking-[0.12em] text-amber-400 font-bold mb-3">
             ✦ Mapa del Códice de {activeCard.name}
@@ -566,14 +814,24 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
             <li><a href="#dominios" className="hover:text-amber-300">03. Los 5 Dominios Vitales</a></li>
             <li><a href="#psicomagia" className="hover:text-amber-300">04. Ritual y Acto Psicomágico</a></li>
             <li><a href="#cabala" className="hover:text-amber-300">05. Cábala, Árbol y Alquimia</a></li>
-            <li><a href="#faqs" className="hover:text-amber-300">06. Preguntas Frecuentes (FAQ)</a></li>
+            {simbologiaData && (
+              <li><a href="#simbologia-ilustracion" onClick={handleScrollToSimbologia} className="hover:text-amber-300 text-amber-300 font-semibold">06. Simbología de la Carta (RWS)</a></li>
+            )}
+            <li><a href="#faqs" className="hover:text-amber-300">{simbologiaData ? "07." : "06."} Preguntas Frecuentes (FAQ)</a></li>
           </ul>
         </nav>
 
-        {/* SECCIÓN 01: DIORAMA 2.5D + SIGNIFICADO PROFUNDO + NODOS */}
         <section id="simbologia" className="scroll-mt-20 flex flex-col lg:flex-row items-center lg:items-start gap-10 p-4 sm:p-8 rounded-3xl bg-[#090513]/95 border border-[#d4af37]/50">
           <div className="flex-shrink-0">
-            <RevealedCardDiorama25D card={activeCard} activeNode={activeNode} onSelectNode={setActiveNode} isReversed={isReversed} setIsReversed={setIsReversed} />
+            <RevealedCardDiorama25D
+              card={activeCard}
+              activeNode={activeNode}
+              onSelectNode={setActiveNode}
+              isReversed={isReversed}
+              setIsReversed={setIsReversed}
+              hasSimbologia={Boolean(simbologiaData)}
+              onScrollToSimbologia={handleScrollToSimbologia}
+            />
           </div>
 
           <div className="flex-1 space-y-6">
@@ -623,7 +881,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </div>
         </section>
 
-        {/* SECCIÓN 02: PSICOLOGÍA JUNGUIANA, POLARIDAD Y CLÍNICA DE LA SOMBRA */}
         <section id="psique" className="scroll-mt-20 space-y-5">
           <div className="p-6 sm:p-8 rounded-3xl bg-[#0c0717]/95 border border-purple-500/40 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-500/25 pb-3">
@@ -687,21 +944,50 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </div>
         </section>
 
-        {/* SECCIÓN 03: LOS 5 DOMINIOS VITALES */}
         {activeDomains && (
           <section id="dominios" className="scroll-mt-20 space-y-4">
             <h2 className="font-display text-2xl sm:text-3xl text-amber-200">
               Los 5 Dominios de {activeCard.name} ({isReversed ? "En Sombra" : "En Luz"})
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <section className="p-6 rounded-2xl bg-pink-500/[0.06] border border-pink-400/30 space-y-2">
-                <h3 className="font-ui text-sm uppercase tracking-widest text-pink-300 font-bold">♥ Amor y Vínculos</h3>
-                <p className="text-base sm:text-[17px] text-amber-50/95 leading-relaxed">{activeDomains.love}</p>
+              <section className="p-6 rounded-2xl bg-pink-500/[0.06] border border-pink-400/30 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <h3 className="font-ui text-sm uppercase tracking-widest text-pink-300 font-bold">♥ Amor y Vínculos</h3>
+                  <p className="text-base sm:text-[17px] text-amber-50/95 leading-relaxed">{activeDomains.love}</p>
+                </div>
+                <div className="pt-3 border-t border-pink-400/20 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-ui text-xs text-rose-200/85">¿Resuena con tu historia actual?</span>
+                  <a
+                    href={resolveSitePath("index.html?modo=amor")}
+                    className="font-ui inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/65 text-rose-100 text-xs uppercase tracking-wider font-bold transition-colors"
+                  >
+                    ♥ Probar en Tarot del Amor (6) ›
+                  </a>
+                </div>
               </section>
 
-              <section className="p-6 rounded-2xl bg-amber-500/[0.06] border border-amber-400/30 space-y-2">
-                <h3 className="font-ui text-sm uppercase tracking-widest text-amber-300 font-bold">✦ Trabajo, Oficio y Estrategia</h3>
-                <p className="text-base sm:text-[17px] text-amber-50/95 leading-relaxed">{activeDomains.work}</p>
+              <section className="p-6 rounded-2xl bg-amber-500/[0.06] border border-amber-400/30 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <h3 className="font-ui text-sm uppercase tracking-widest text-amber-300 font-bold">✦ Trabajo, Oficio y Estrategia</h3>
+                  <p className="text-base sm:text-[17px] text-amber-50/95 leading-relaxed">{activeDomains.work}</p>
+                </div>
+                <div className="pt-3 border-t border-amber-400/20 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-ui text-xs text-amber-200/85">¿Estás ante una decisión laboral?</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <a
+                      href={resolveSitePath("index.html?modo=cruz")}
+                      className="font-ui inline-flex items-center gap-1 px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-300/65 text-sky-100 text-xs uppercase tracking-wider font-bold transition-colors"
+                    >
+                      ✚ Tirada en Cruz (5) ›
+                    </a>
+                    <a
+                      href={resolveSitePath("index.html?modo=cruz-celta")}
+                      className="font-ui inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/30 border border-amber-300/55 text-amber-100 text-xs uppercase tracking-wider font-semibold transition-colors"
+                    >
+                      Cruz Celta (10)
+                    </a>
+                  </div>
+                </div>
               </section>
 
               {activeDomains.money && (
@@ -726,7 +1012,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </section>
         )}
 
-        {/* SECCIÓN 04: ORÁCULO DE ACCIÓN, ALQUIMIA Y PSICOMAGIA */}
         {activeAction && (
           <section id="psicomagia" className="scroll-mt-20 p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#150c28] to-[#090513] border-2 border-[#d4af37]/70 space-y-6 shadow-[0_0_40px_rgba(212,175,55,0.15)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-3">
@@ -785,7 +1070,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </section>
         )}
 
-        {/* SECCIÓN 05: FICHA TÉCNICA CABALÍSTICA Y ALQUÍMICA */}
         {activeCard.correspondences && (
           <section id="cabala" className="scroll-mt-20 p-6 rounded-2xl bg-[#090513]/85 border border-amber-500/30 space-y-4">
             <h2 className="font-display text-xl sm:text-2xl text-amber-200">
@@ -824,22 +1108,54 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </section>
         )}
 
-        {/* CONSEJO ORACULAR DE CIERRE */}
+        {simbologiaData && (
+          <SimbologiaLaminaSection
+            simbologia={simbologiaData}
+            cardSlug={cardSlug}
+            cardName={activeCard.name}
+            isReversed={isReversed}
+            highlighted={simbHighlight}
+          />
+        )}
+
         <div className="p-6 rounded-2xl bg-gradient-to-r from-amber-500/15 via-[#120924] to-amber-500/15 border border-[#d4af37] text-center space-y-2">
           <span className="font-ui text-xs uppercase tracking-[0.12em] text-amber-300">✦ Consejo Oracular de {activeCard.name} ✦</span>
           <p className="text-xl italic font-semibold text-amber-100">“{activeCounsel}”</p>
         </div>
 
-        {/* CTA AL ORÁCULO INTERACTIVO */}
-        <div className="relative p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#1a0f2e] to-[#090513] border-2 border-[#d4af37] text-center shadow-[0_0_50px_rgba(212,175,55,0.25)]">
-          <p className="font-ui text-xs uppercase tracking-[0.12em] text-amber-300 mb-2">✦ ¿Buscás respuesta a tu situación actual? ✦</p>
-          <h2 className="font-display text-xl sm:text-2xl text-amber-100 mb-5">Las cartas ya están barajadas en el altar astral</h2>
-          <a href={resolveSitePath("index.html")} className="font-display inline-flex items-center gap-3 px-8 py-4 rounded-full bg-gradient-to-r from-[#2c1b08] via-[#d4af37] to-[#2c1b08] text-[#07050a] font-black tracking-[0.1em] uppercase text-sm sm:text-base border-2 border-amber-100 shadow-[0_0_35px_rgba(251,191,36,0.75)] hover:scale-105 transition-transform">
-            ✦ Consultar el Oráculo Gratis Ahora
-          </a>
-        </div>
+        {/* PUERTAS DE ENTRADA CONTEXTUALES AL ALTAR (TODAS LAS TIRADAS) */}
+        <section aria-label="Tiradas interactivas recomendadas" className="relative p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#1a0f2e] to-[#090513] border-2 border-[#d4af37] text-center shadow-[0_0_50px_rgba(212,175,55,0.25)] space-y-5">
+          <div className="space-y-1.5">
+            <p className="font-ui text-xs uppercase tracking-[0.12em] text-amber-300 font-bold">
+              ✦ ¿Salió {activeCard.name} en tu vida o buscás una respuesta ahora? ✦
+            </p>
+            <h2 className="font-display text-xl sm:text-3xl text-amber-100 font-bold">
+              Elegí tu tirada gratuita en el Altar Astral
+            </h2>
+          </div>
 
-        {/* SECCIÓN 06: PREGUNTAS FRECUENTES (FAQ SEO) */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 font-ui text-xs uppercase tracking-wider font-bold">
+            <a href={resolveSitePath("index.html?modo=amor")} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#380b24] via-[#5e143a] to-[#380b24] hover:brightness-110 border border-rose-300/85 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.28)] transition-all">
+              ♥ Tarot del Amor (6 Cartas)
+            </a>
+            <a href={resolveSitePath("index.html?modo=cruz")} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0a1830] via-[#153159] to-[#0a1830] hover:brightness-110 border border-sky-300/80 text-sky-100 shadow-[0_0_16px_rgba(56,189,248,0.25)] transition-all">
+              ✚ Tirada en Cruz (5 Cartas)
+            </a>
+            <a href={resolveSitePath("index.html?modo=cruz-celta")} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#231506] via-[#4a2b0d] to-[#231506] hover:brightness-110 border border-amber-300/85 text-amber-100 shadow-[0_0_16px_rgba(212,175,55,0.28)] transition-all">
+              ✦ Cruz Celta (10 Cartas)
+            </a>
+            <a href={resolveSitePath("tarot-si-o-no.html")} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#07211b] via-[#13352f] to-[#07211b] hover:brightness-110 border border-emerald-400/75 text-emerald-100 transition-all">
+              ♎ Balanza Sí o No
+            </a>
+          </div>
+
+          <div className="pt-1">
+            <a href={resolveSitePath("index.html")} className="font-display inline-flex items-center gap-3 px-8 py-3.5 rounded-full bg-gradient-to-r from-[#b88920] via-[#f3d06b] to-[#b88920] text-[#07050a] font-black tracking-[0.1em] uppercase text-sm sm:text-base border-2 border-amber-100 shadow-[0_0_32px_rgba(251,191,36,0.55)] hover:scale-105 transition-transform">
+              ✦ Abrir el Altar Interactivo Gratis
+            </a>
+          </div>
+        </section>
+
         <section id="faqs" className="scroll-mt-20 pt-8 border-t border-amber-500/30 space-y-4">
           <h2 className="font-display text-2xl sm:text-3xl text-amber-200">
             Preguntas Frecuentes sobre {activeCard.name}
@@ -857,7 +1173,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </div>
         </section>
 
-        {/* CONCILIO DE AUTORÍA Y REVISIÓN */}
         <section aria-label="Autoría y revisión editorial" className="p-5 sm:p-7 rounded-3xl bg-gradient-to-r from-[#120924] via-[#090513] to-[#120924] border border-[#d4af37]/55 shadow-[0_14px_40px_rgba(0,0,0,0.65)] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-3">
             <span className="font-ui text-xs sm:text-[13px] uppercase tracking-[0.12em] text-amber-300 font-bold">
@@ -889,7 +1204,7 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
                 {author.shortCredential && (
                   <p className="text-xs sm:text-sm text-amber-200/95 italic">{author.shortCredential}</p>
                 )}
-                <p className="text-xs sm:text-[15px] sm:text-base text-amber-50/95 leading-relaxed">{author.cardBio || author.bio}</p>
+                <p className="text-xs sm:text-base text-amber-50/95 leading-relaxed">{author.cardBio || author.bio}</p>
                 <a
                   href={resolveSitePath("sobre-nosotros.html#" + author.id)}
                   className="font-ui inline-block pt-1 text-xs uppercase tracking-[0.08em] text-amber-300/90 hover:text-amber-200"
@@ -916,7 +1231,7 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
                 {reviewer.shortCredential && (
                   <p className="text-xs sm:text-sm text-amber-200/95 italic">{reviewer.shortCredential}</p>
                 )}
-                <p className="text-xs sm:text-[15px] sm:text-base text-amber-50/95 leading-relaxed">{reviewer.cardBio || reviewer.bio}</p>
+                <p className="text-xs sm:text-base text-amber-50/95 leading-relaxed">{reviewer.cardBio || reviewer.bio}</p>
                 <a
                   href={resolveSitePath("sobre-nosotros.html#" + reviewer.id)}
                   className="font-ui inline-block pt-1 text-xs uppercase tracking-[0.08em] text-emerald-300/90 hover:text-emerald-200"
@@ -928,7 +1243,6 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
           </div>
         </section>
 
-        {/* NAVEGACIÓN DEL MAZO */}
         {neighbors && (
           <footer className="pt-10 border-t border-amber-500/30 space-y-6">
             <span className="font-ui text-xs uppercase tracking-[0.12em] text-amber-400 font-bold block">✦ Navegación del Mazo</span>
@@ -986,14 +1300,20 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
 
         <div className="pt-6 border-t border-amber-500/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-amber-200/90 font-ui uppercase tracking-[0.08em]">
           <span>✦ Oráculo del Velo Astral</span>
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3.5">
             <a href={resolveSitePath("index.html")} className="hover:text-amber-300 transition-colors">Altar</a>
+            <span className="text-amber-500/35">•</span>
+            <a href={resolveSitePath("tarot-del-amor.html")} className="hover:text-rose-300 transition-colors">Tarot del Amor</a>
+            <span className="text-amber-500/35">•</span>
+            <a href={resolveSitePath("tirada-en-cruz.html")} className="hover:text-sky-300 transition-colors">Tirada en Cruz</a>
+            <span className="text-amber-500/35">•</span>
+            <a href={resolveSitePath("cruz-celta.html")} className="hover:text-amber-300 transition-colors">Cruz Celta</a>
             <span className="text-amber-500/35">•</span>
             <a href={resolveSitePath("tarot-si-o-no.html")} className="hover:text-emerald-300 transition-colors">Tarot Sí o No</a>
             <span className="text-amber-500/35">•</span>
             <a href={resolveSitePath("sobre-nosotros.html")} className="hover:text-amber-300 transition-colors">Sobre Nosotros</a>
             <span className="text-amber-500/35">•</span>
-            <a href={resolveSitePath("privacidad.html")} className="hover:text-amber-300 transition-colors">Privacidad y Aviso Legal</a>
+            <a href={resolveSitePath("privacidad.html")} className="hover:text-amber-300 transition-colors">Privacidad</a>
           </div>
         </div>
       </main>
@@ -1007,7 +1327,7 @@ window.ArcanaPageLayout = function ArcanaPageLayout({ card, neighbors }) {
     const wrapped = "(function() {\n" + LAYOUT_ARCANO_SOURCE + "\n})();";
     const compiled = Babel.transform(wrapped, { presets: [['react', { runtime: 'classic' }]] }).code;
     (0, eval)(compiled);
-    console.log("%c✦ Layout Maestro del Códice (Diorama 2.5D GPU • 0 Re-renders) activo.", "color: #fde047; font-weight: bold;");
+    console.log("%c✦ Layout Maestro del Códice (Diorama 2.5D GPU + Simbología RWS + Puentes SEO) activo.", "color: #fde047; font-weight: bold;");
   } else {
     console.error('Babel no está cargado antes de layout_arcano.js');
   }

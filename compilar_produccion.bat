@@ -12,7 +12,7 @@ if %errorlevel% neq 0 (
   echo.
   echo Opcion A: Instalalo gratis desde https://nodejs.org ^(version LTS^) y volve a abrir este archivo.
   echo Opcion B: No necesitas instalar nada; simplemente subi los archivos a GitHub y GitHub Actions
-  echo           compila y publica automaticamente en https://emibaio.github.io/oraculo-v5/
+  echo           compila y publica automaticamente en https://emibaio.github.io/oraculo-rework-v3-2/
   echo.
   pause
   exit /b 1

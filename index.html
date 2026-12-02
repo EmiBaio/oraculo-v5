@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#040207" />
   <title>Oráculo del Velo Astral | Tarot Interactivo 2.5D Gratis</title>
-  <meta name="description" content="Tirada de Tarot gratis online en 2.5D: Arcano Único, El Hilo de las Tres Lunas (Pasado, Presente y Futuro), La Balanza Sí o No y tu Grimorio Personal." />
+  <meta name="description" content="Tirada de Tarot gratis online en 2.5D: Tarot del Amor (6 Cartas), Tirada en Cruz (5 Cartas), Balanza Sí o No, Cruz Celta (10 Cartas), Tres Lunas y Códice de 78 Arcanos." />
   <meta name="robots" content="index, follow" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="canonical" href="https://emibaio.github.io/oraculo-v5/" />
@@ -13,14 +13,14 @@
   <meta property="og:locale" content="es_AR" />
   <meta property="og:site_name" content="Oráculo del Velo Astral" />
   <meta property="og:title" content="Oráculo del Velo Astral | Tarot Interactivo 2.5D Gratis y Códice de Arcanos" />
-  <meta property="og:description" content="Tirada de Tarot gratis online en 2.5D: Arcano Único, El Hilo de las Tres Lunas (Pasado, Presente y Futuro), La Balanza Sí o No y tu Grimorio Personal." />
+  <meta property="og:description" content="Tirada de Tarot gratis online en 2.5D: Tarot del Amor (6 Cartas), Tirada en Cruz (5 Cartas), Balanza Sí o No, Cruz Celta (10 Cartas), Tres Lunas y tu Grimorio Personal." />
   <meta property="og:url" content="https://emibaio.github.io/oraculo-v5/" />
   <meta property="og:image" content="https://emibaio.github.io/oraculo-v5/img/og-cover.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Oráculo del Velo Astral | Tarot Interactivo 2.5D Gratis y Códice de Arcanos" />
-  <meta name="twitter:description" content="Tirada de Tarot gratis online en 2.5D: Arcano Único, El Hilo de las Tres Lunas (Pasado, Presente y Futuro), La Balanza Sí o No y tu Grimorio Personal." />
+  <meta name="twitter:description" content="Tirada de Tarot gratis online en 2.5D: Tarot del Amor (6 Cartas), Tirada en Cruz (5 Cartas), Balanza Sí o No, Cruz Celta (10 Cartas), Tres Lunas y tu Grimorio Personal." />
   <meta name="twitter:image" content="https://emibaio.github.io/oraculo-v5/img/og-cover.jpg" />
 
   <script type="application/ld+json">
@@ -32,7 +32,7 @@
       "name": "Oráculo del Velo Astral",
       "url": "https://emibaio.github.io/oraculo-v5/",
       "inLanguage": "es",
-      "description": "Altar interactivo de tarot en 2.5D con los 22 Arcanos Mayores, El Hilo de las Tres Lunas, La Balanza Sí o No y Códice editorial."
+      "description": "Altar interactivo de tarot en 2.5D con los 78 Arcanos Rider-Waite-Smith: Tarot del Amor (6 Cartas), La Tirada en Cruz (5 Cartas), La Balanza Sí o No, El Hilo de las Tres Lunas, La Cruz Celta (10 Cartas) y Códice editorial."
     },
     {
       "@type": "WebApplication",
@@ -74,7 +74,7 @@
     if (typeof MINOR_ARCANA !== "undefined" && !window.MINOR_ARCANA) window.MINOR_ARCANA = MINOR_ARCANA;
   </script>
 
-  <!-- 1B. Grimorio Solar y Lunar Polimórfico (12 Volúmenes + Tirada Trina en /datos_cartas/) -->
+  <!-- 1B. Grimorio Solar y Lunar Polimórfico (12 Volúmenes + Tirada Trina + Sí/No + Cruz Celta en /datos_cartas/) -->
   <script src="datos_cartas/datos_sol_1.js"></script>
   <script src="datos_cartas/datos_sol_2.js"></script>
   <script src="datos_cartas/datos_sol_3.js"></script>
@@ -89,95 +89,45 @@
   <script src="datos_cartas/datos_luna_6.js"></script>
   <script src="datos_cartas/datos_trina.js"></script>
   <script src="datos_cartas/datos_sino.js?v=1"></script>
+  <script src="datos_cartas/datos_cruz_celta_arcanos.js?v=1"></script>
+  <script src="datos_cartas/datos_cruz_celta.js?v=2"></script>
+  <script src="datos_cartas/datos_cruz_simple_ext.js?v=1"></script>
+  <script src="datos_cartas/datos_cruz_simple.js?v=2"></script>
+  <script src="datos_cartas/datos_tarot_amor_ext.js?v=1"></script>
+  <script src="datos_cartas/datos_tarot_amor.js?v=2"></script>
 
   <!-- 1C. Motor Unificador y Enrutador -->
-  <script src="motor_tarot.js?v=8"></script>
+  <script src="motor_tarot.js?v=9"></script>
 
-  <!-- 2. Audio y Orquestador de Diorama AAA -->
+  <!-- 2. Audio y Renderizador WebP (78 Cartas Rider-Waite-Smith) -->
   <script src="motor_audio.js"></script>
-  <script src="tarot_diorama_renderer.js?v=6"></script>
+  <script src="tarot_diorama_renderer.js?v=10"></script>
 
-  <!-- 3. Los 22 Arcanos Mayores Modulares (/cartas/) -->
-  <script src="cartas/el_loco.js"></script>
-  <script src="cartas/el_mago.js"></script>
-  <script src="cartas/la_sacerdotisa.js"></script>
-  <script src="cartas/la_emperatriz.js"></script>
-  <script src="cartas/el_emperador.js"></script>
-  <script src="cartas/el_hierofante.js"></script>
-  <script src="cartas/los_enamorados.js"></script>
-  <script src="cartas/el_carro.js"></script>
-  <script src="cartas/la_fuerza.js"></script>
-  <script src="cartas/el_ermitano.js"></script>
-  <script src="cartas/la_rueda.js"></script>
-  <script src="cartas/la_justicia.js"></script>
-  <script src="cartas/el_colgado.js"></script>
-  <script src="cartas/la_muerte.js"></script>
-  <script src="cartas/la_templanza.js"></script>
-  <script src="cartas/el_diablo.js"></script>
-  <script src="cartas/la_torre.js"></script>
-  <script src="cartas/la_estrella.js"></script>
-  <script src="cartas/la_luna.js"></script>
-  <script src="cartas/el_sol.js"></script>
-  <script src="cartas/el_juicio.js"></script>
-  <script src="cartas/el_mundo.js"></script>
-
-  <!-- Puente de Alias y Verificador de Carga de los 22 Arcanos -->
-  <script>
-    (function verifyAndMapArcanaRegistry() {
-      const reg = window.ARCANA_REGISTRY = window.ARCANA_REGISTRY || {};
-      const aliasGroups = [
-        ["fool", "el_loco", "loco", "0", "00", "major_0", "maj_0"],
-        ["magician", "el_mago", "la_maga", "mago", "I", "1", "major_1", "maj_1"],
-        ["priestess", "high_priestess", "la_sacerdotisa", "la_papisa", "II", "2", "major_2", "maj_2"],
-        ["empress", "la_emperatriz", "III", "3", "major_3", "maj_3"],
-        ["emperor", "el_emperador", "IV", "4", "major_4", "maj_4"],
-        ["hierophant", "el_hierofante", "el_papa", "pope", "V", "5", "major_5", "maj_5"],
-        ["lovers", "los_enamorados", "los_amantes", "VI", "6", "major_6", "maj_6"],
-        ["chariot", "el_carro", "VII", "7", "major_7", "maj_7"],
-        ["strength", "fortitude", "la_fuerza", "VIII", "8", "major_8", "maj_8"],
-        ["hermit", "el_ermitano", "el_ermitaño", "IX", "9", "major_9", "maj_9"],
-        ["wheel", "wheel_of_fortune", "fortune", "la_rueda", "la_rueda_de_la_fortuna", "X", "10", "major_10", "maj_10"],
-        ["justice", "la_justicia", "XI", "11", "major_11", "maj_11"],
-        ["hanged", "hanged_man", "el_colgado", "XII", "12", "major_12", "maj_12"],
-        ["death", "la_muerte", "XIII", "13", "major_13", "maj_13"],
-        ["temperance", "la_templanza", "XIV", "14", "major_14", "maj_14"],
-        ["devil", "el_diablo", "XV", "15", "major_15", "maj_15"],
-        ["tower", "la_torre", "XVI", "16", "major_16", "maj_16"],
-        ["star", "la_estrella", "XVII", "17", "major_17", "maj_17"],
-        ["moon", "la_luna", "XVIII", "18", "major_18", "maj_18"],
-        ["sun", "el_sol", "XIX", "19", "major_19", "maj_19"],
-        ["judgement", "judgment", "el_juicio", "XX", "20", "major_20", "maj_20"],
-        ["world", "el_mundo", "XXI", "21", "major_21", "maj_21"]
-      ];
-      const missing = [];
-      aliasGroups.forEach((group) => {
-        const found = group.map((k) => reg[k]).find(Boolean);
-        if (found) {
-          group.forEach((k) => { reg[k] = found; });
-        } else {
-          missing.push(group[1] + ".js");
-        }
-      });
-      if (missing.length === 0) {
-        const trinaStatus = (window.TrinaOracleEngine ? " + Códice Trino" : "") + (window.SiNoOracleEngine ? " + Balanza Sí o No" : "");
-        console.log("%c✦ Los 22 Arcanos Mayores AAA + 12 Volúmenes del Grimorio" + trinaStatus + " están activos.", "color: #fde047; font-weight: bold;");
-      } else {
-        console.warn("⚠️ Faltan cargar o tienen otro nombre en /cartas/ los siguientes archivos:", missing);
-      }
-    })();
-  </script>
-
-  <!-- 4. Rig 3D de Sibilia, Grimorio Personal y Motores de Tirada (Trina + Principal) -->
-  <script src="rig_sibilia.js"></script>
-  <script src="motor_tirada_trina.js?v=9"></script>
-  <script src="motor_tirada_sino.js?v=3"></script>
-  <script src="grimorio_personal.js?v=9"></script>
-  <script src="motor_tirada.js?v=12"></script>
+  <!-- 4. Rig 3D de Sibilia, Grimorio Personal y Motores de Tirada (Trina + Sí/No + Cruz Celta + Principal) -->
+  <script src="rig_sibilia.js?v=2"></script>
+  <script src="motor_tirada_trina.js?v=10"></script>
+  <script src="motor_tirada_sino.js?v=6"></script>
+  <script src="motor_cruz_celta.js?v=2"></script>
+  <script src="motor_cruz_simple.js?v=3"></script>
+  <script src="motor_tarot_amor.js?v=3"></script>
+  <script src="perfil_consultante.js?v=2"></script>
+  <script src="grimorio_personal.js?v=15"></script>
+  <script src="particulas.js?v=1"></script>
+  <script src="diorama_carta.js?v=5"></script>
+  <script src="vista_carta_unica.js?v=1"></script>
+  <script src="escenario_altar.js?v=11"></script>
+  <script src="tarjeta_compartible.js?v=3"></script>
+  <script src="modo_mazo_fisico.js?v=2"></script>
+  <script src="motor_tirada.js?v=24"></script>
 
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040207; color: #fffbeb; overflow: hidden; font-family: 'Lora', 'Lora Fallback', Georgia, serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; touch-action: pan-y; }
+    html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040207; color: #fffbeb; overflow: hidden; font-family: 'Lora', 'Lora Fallback', Georgia, serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; touch-action: pan-y; }
+    body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040207; color: #fffbeb; overflow: hidden; font-size: 1rem; }
+    @media (min-width: 1280px) { html { font-size: 17px; } }
+    @media (min-width: 1600px) { html { font-size: 19px; } }
+    @media (min-width: 2048px) { html { font-size: 21px; } }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: rgba(10, 5, 20, 0.6); }
     ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 9999px; }
@@ -194,9 +144,13 @@
   <noscript>
     <main style="max-width:760px;margin:40px auto;padding:24px;color:#fffbeb;font-family:Georgia,serif;">
       <h1>Oráculo del Velo Astral • Tarot Interactivo 2.5D Gratis</h1>
-      <p>Activá JavaScript para desplegar el altar interactivo con Sibilia, El Hilo de las Tres Lunas y La Balanza Sí o No. También podés recorrer directamente nuestras guías editoriales:</p>
+      <p>Activá JavaScript para desplegar el altar interactivo con Sibilia: Tarot del Amor (6 Cartas), La Tirada en Cruz (5 Cartas), La Balanza Sí o No, El Hilo de las Tres Lunas y La Cruz Celta de 10 Cartas. También podés recorrer directamente nuestras guías editoriales:</p>
       <ul>
+        <li><a href="tarot-del-amor.html" style="color:#fda4af;">Tarot del Amor Gratis (6 Cartas • El Espejo de los Dos Corazones)</a></li>
+        <li><a href="tirada-en-cruz.html" style="color:#fde047;">Tirada en Cruz Gratis (5 Cartas • A Favor, En Contra y Plan 72h)</a></li>
+        <li><a href="cruz-celta.html" style="color:#fde047;">Tirada Cruz Celta Gratis (10 Cartas y 4 Ejes Cruzados)</a></li>
         <li><a href="tarot-si-o-no.html" style="color:#fde047;">Tarot Sí o No Gratis (1 o 3 Cartas)</a></li>
+        <li><a href="combinaciones.html" style="color:#e9d5ff;">Combinaciones de los 22 Arcanos Mayores (231 Guías)</a></li>
         <li><a href="carta.html?arcano=0" style="color:#fde047;">Códice de los 78 Arcanos del Tarot</a></li>
         <li><a href="sobre-nosotros.html" style="color:#fde047;">Sobre Nosotros y el Concilio Editorial</a></li>
         <li><a href="privacidad.html" style="color:#fde047;">Política de Privacidad y Aviso Legal</a></li>

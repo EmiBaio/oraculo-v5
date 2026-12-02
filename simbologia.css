@@ -1,0 +1,510 @@
+/* ==========================================================================
+   ORÁCULO DEL VELO ASTRAL — ENCICLOPEDIA ICONOGRÁFICA RWS (1909)
+   Paleta: Lapislázuli profundo, Oro solar, Pergamino y Carmesí veneciano
+   ========================================================================== */
+
+:root {
+  --simb-lapis-950: #0a0f1f;
+  --simb-lapis-900: #101933;
+  --simb-lapis-800: #18254a;
+  --simb-oro: #e8c547;
+  --simb-oro-suave: #f5e5a4;
+  --simb-carmesi: #c84632;
+  --simb-texto: #e4eaf5;
+  --simb-texto-suave: #b9c6dc;
+  --simb-borde: rgba(232, 197, 71, 0.24);
+}
+
+/* Contenedor y botón debajo de la carta (index.html y fichas individuales) */
+.simbologia-btn-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+
+.btn-simbologia-lamina {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 197, 71, 0.52);
+  background: linear-gradient(135deg, rgba(24, 37, 74, 0.94), rgba(12, 19, 38, 0.97));
+  color: var(--simb-oro-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.btn-simbologia-lamina:hover,
+.btn-simbologia-lamina:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--simb-oro);
+  box-shadow: 0 8px 24px rgba(232, 197, 71, 0.22);
+  outline: none;
+}
+
+.btn-simbologia-icono {
+  color: var(--simb-oro);
+  font-size: 0.95rem;
+}
+
+/* Contenedor de la lámina y capa de nodos calibrados */
+.carta-imagen-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  max-width: 260px;
+}
+
+.carta-imagen-wrapper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.nodos-capa-interactiva {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nodo-simbolo {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--simb-oro-suave);
+  background: rgba(12, 19, 38, 0.92);
+  color: var(--simb-oro-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 14px rgba(232, 197, 71, 0.45), 0 2px 8px rgba(0, 0, 0, 0.65);
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, left 0.35s ease, top 0.35s ease;
+  z-index: 4;
+}
+
+.nodo-simbolo:hover,
+.nodo-simbolo:focus-visible,
+.nodo-simbolo.activo {
+  transform: translate(-50%, -50%) scale(1.16);
+  background: var(--simb-oro);
+  color: var(--simb-lapis-950);
+  outline: none;
+  z-index: 6;
+}
+
+.nodo-pulso {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(232, 197, 71, 0.72);
+  animation: pulsoNodoRws 2.4s infinite;
+  pointer-events: none;
+}
+
+.nodo-simbolo.activo .nodo-pulso {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes pulsoNodoRws {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+.nodo-popover {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  top: auto;
+  transform: translateX(-50%);
+  width: calc(100% - 20px);
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 197, 71, 0.62);
+  background: rgba(10, 15, 31, 0.96);
+  backdrop-filter: blur(8px);
+  color: var(--simb-texto);
+  pointer-events: auto;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  z-index: 12;
+  text-align: left;
+}
+
+.nodo-popover.pos-arriba {
+  bottom: auto;
+  top: 12px;
+}
+
+.nodo-popover-titulo {
+  display: block;
+  color: var(--simb-oro);
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+  padding-right: 1.5rem;
+}
+
+.nodo-popover-texto {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #d7dfed;
+}
+
+.nodo-popover-cerrar {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: none;
+  border: none;
+  color: #9aa8c2;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nodo-popover-cerrar:hover {
+  color: #ffffff;
+}
+
+/* Sección principal #simbologia-ilustracion */
+.simbologia-seccion {
+  max-width: 100%;
+  margin: 2rem auto;
+  padding: clamp(1.4rem, 3vw, 2.5rem);
+  border-radius: 24px;
+  border: 1px solid var(--simb-borde);
+  background: linear-gradient(180deg, rgba(16, 25, 51, 0.92), rgba(10, 15, 31, 0.97));
+  color: var(--simb-texto);
+  scroll-margin-top: 5.5rem;
+  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+}
+
+.simbologia-seccion.simbologia-destacada {
+  border-color: rgba(232, 197, 71, 0.78);
+  box-shadow: 0 0 38px rgba(232, 197, 71, 0.18);
+}
+
+.simbologia-eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--simb-oro);
+}
+
+.simbologia-header h2 {
+  margin: 0 0 0.65rem;
+  font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+  color: #fff8de;
+  line-height: 1.24;
+}
+
+.simbologia-bajada {
+  margin: 0 0 1.85rem;
+  font-size: 1.05rem;
+  color: var(--simb-texto-suave);
+  font-style: italic;
+  line-height: 1.58;
+}
+
+/* Grid introductorio: lámina interactiva RWS + La escena en detalle */
+.simbologia-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 260px) 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.simbologia-figura-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.simbologia-figura-pie {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--simb-texto-suave);
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .simbologia-intro-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.simbologia-bloque {
+  margin-top: 2.1rem;
+}
+
+.simbologia-bloque h3 {
+  margin: 0 0 1rem;
+  font-size: 1.18rem;
+  color: #f3dc8a;
+  border-bottom: 1px solid rgba(232, 197, 71, 0.2);
+  padding-bottom: 0.45rem;
+}
+
+.simbologia-escena p,
+.simbologia-sombra p {
+  line-height: 1.78;
+  color: #dce4f2;
+  margin: 0 0 1rem;
+}
+
+.simbologia-escena p:last-child,
+.simbologia-sombra p:last-child {
+  margin-bottom: 0;
+}
+
+/* Desglose símbolo por símbolo */
+.simbolos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.simbolo-card {
+  padding: 1.15rem 1.2rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.simbolo-card:hover {
+  border-color: rgba(232, 197, 71, 0.3);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.simbolo-card-header h4 {
+  margin: 0 0 0.28rem;
+  font-size: 1rem;
+  color: #fff6d6;
+}
+
+.simbolo-ubicacion {
+  display: inline-block;
+  font-size: 0.77rem;
+  color: #dbc26b;
+  margin-bottom: 0.6rem;
+}
+
+.simbolo-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: #cfd8e8;
+}
+
+/* Clave cromática */
+.paleta-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 0.9rem;
+}
+
+.color-swatch-item {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.95rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.color-muestra {
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.25);
+}
+
+.color-encabezado {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.color-encabezado strong {
+  color: #fff7dc;
+  font-size: 0.95rem;
+}
+
+.color-encabezado code {
+  font-size: 0.74rem;
+  color: #9fb0cb;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+}
+
+.color-presencia {
+  margin: 0 0 0.32rem;
+  font-size: 0.8rem;
+  color: #d8c37c;
+}
+
+.color-significado {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.52;
+  color: #cdd6e6;
+}
+
+/* Detalle oculto (Factor Autoridad) */
+.simbologia-detalle-oculto {
+  margin-top: 2.25rem;
+  padding: 1.45rem 1.6rem;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 197, 71, 0.48);
+  background: radial-gradient(circle at top left, rgba(232, 197, 71, 0.14), rgba(18, 28, 54, 0.93));
+}
+
+.detalle-oculto-etiqueta {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--simb-oro);
+  margin-bottom: 0.45rem;
+}
+
+.simbologia-detalle-oculto h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1.18rem;
+  color: #fff9e3;
+}
+
+.simbologia-detalle-oculto p {
+  margin: 0;
+  line-height: 1.72;
+  color: #e4eaf5;
+}
+
+/* Bloque Modo Sombra */
+.simbologia-sombra {
+  padding: 1.25rem 1.4rem;
+  border-radius: 14px;
+  background: rgba(200, 70, 50, 0.07);
+  border: 1px solid rgba(200, 70, 50, 0.24);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.simbologia-sombra.sombra-activa {
+  border-color: rgba(200, 70, 50, 0.72);
+  box-shadow: 0 0 24px rgba(200, 70, 50, 0.2);
+}
+
+.simbologia-sombra h3 {
+  border-bottom-color: rgba(200, 70, 50, 0.28);
+  color: #f4b7ab;
+}
+
+/* Acordeón FAQ SEO */
+.simbologia-faq-item {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 0.95rem 1.15rem;
+  margin-bottom: 0.75rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.simbologia-faq-item[open] {
+  border-color: rgba(232, 197, 71, 0.32);
+}
+
+.simbologia-faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #fff6d6;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.simbologia-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.simbologia-faq-item summary::after {
+  content: "+";
+  color: var(--simb-oro);
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.simbologia-faq-item[open] summary::after {
+  content: "−";
+}
+
+.simbologia-faq-item p {
+  margin: 0.75rem 0 0;
+  font-size: 0.93rem;
+  line-height: 1.66;
+  color: #cfd8e8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nodo-pulso {
+    animation: none;
+  }
+  .btn-simbologia-lamina,
+  .nodo-simbolo,
+  .simbologia-seccion {
+    transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .simbologia-seccion {
+    margin: 1.5rem 0;
+    padding: 1.35rem 1.1rem;
+  }
+  .nodo-simbolo {
+    width: 28px;
+    height: 28px;
+  }
+}

@@ -3,7 +3,6 @@ module.exports = {
   content: [
     "./*.html",
     "./*.js",
-    "./cartas/*.js",
     "./datos_cartas/*.js",
     "!./build_prod.mjs",
     "!./tailwind.config.cjs",

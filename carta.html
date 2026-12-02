@@ -4,27 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title id="page-title">Oráculo del Velo Astral • Códice del Arcano</title>
-  <meta name="description" content="Enciclopedia hermética e interactiva de los 78 Arcanos del Tarot. Explorá cada carta en dioramas 2.5D, sus nodos secretos, psicología junguiana, psicomagia y significado en Luz y Sombra." />
+  <meta name="description" content="Enciclopedia hermética e interactiva de los 78 Arcanos del Tarot. Explorá cada carta en dioramas 2.5D, sus nodos secretos, simbología Rider-Waite, psicología junguiana, psicomagia y significado en Luz y Sombra." />
   <meta name="theme-color" content="#040207" />
   <meta name="robots" content="index, follow" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="canonical" href="https://emibaio.github.io/oraculo-v5/carta.html" />
+  <link rel="canonical" href="https://emibaio.github.io/oraculo-rework-v3-2/carta.html" />
   <meta property="og:type" content="article" />
   <meta property="og:locale" content="es_AR" />
   <meta property="og:site_name" content="Oráculo del Velo Astral" />
   <meta property="og:title" content="Códice de los 78 Arcanos del Tarot | Oráculo del Velo Astral" />
-  <meta property="og:description" content="Enciclopedia hermética e interactiva de los 78 Arcanos del Tarot en Luz y Sombra: dioramas 2.5D, nodos secretos, psicología junguiana y psicomagia." />
-  <meta property="og:url" content="https://emibaio.github.io/oraculo-v5/carta.html" />
-  <meta property="og:image" content="https://emibaio.github.io/oraculo-v5/img/og-cover.jpg" />
+  <meta property="og:description" content="Enciclopedia hermética e interactiva de los 78 Arcanos del Tarot en Luz y Sombra: dioramas 2.5D, simbología Rider-Waite, nodos secretos, psicología junguiana y psicomagia." />
+  <meta property="og:url" content="https://emibaio.github.io/oraculo-rework-v3-2/carta.html" />
+  <meta property="og:image" content="https://emibaio.github.io/oraculo-rework-v3-2/img/og-cover.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Códice de los 78 Arcanos del Tarot | Oráculo del Velo Astral" />
-  <meta name="twitter:description" content="Enciclopedia hermética e interactiva de los 78 Arcanos del Tarot en Luz y Sombra: dioramas 2.5D, nodos secretos, psicología junguiana y psicomagia." />
-  <meta name="twitter:image" content="https://emibaio.github.io/oraculo-v5/img/og-cover.jpg" />
+  <meta name="twitter:description" content="Enciclopedia hermética e interactiva de los 78 Arcanos del Tarot en Luz y Sombra: dioramas 2.5D, simbología Rider-Waite, nodos secretos, psicología junguiana y psicomagia." />
+  <meta name="twitter:image" content="https://emibaio.github.io/oraculo-rework-v3-2/img/og-cover.jpg" />
 
-  <!-- Tailwind CSS y Fuentes del Velo Astral -->
+  <!-- Tailwind CSS, Simbología RWS (local) y Fuentes del Velo Astral -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="simbologia.css?v=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -54,11 +55,14 @@
       min-height: 100%;
       background-color: var(--bg-abyss);
       color: #fffbeb;
-      font-family: 'Lora', 'Lora Fallback', Georgia, serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+      font-family: 'Lora', 'Lora Fallback', Georgia, serif;
+      font-size: 16px;
+      line-height: 1.65;
       overflow-x: hidden;
       scroll-behavior: smooth;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -71,7 +75,7 @@
     .font-display, .font-cinzel, .font-cinzel-dec { font-family: 'Cinzel', Georgia, serif; }
   </style>
 </head>
-<body class="bg-[#040207] text-amber-50 m-0 p-0 overflow-x-hidden font-['Cormorant_Garamond'] selection:bg-amber-400 selection:text-black">
+<body class="bg-[#040207] text-amber-50 m-0 p-0 overflow-x-hidden font-body selection:bg-amber-400 selection:text-black">
 
   <!-- Contenedor Raíz del Códice -->
   <div id="root"></div>
@@ -110,85 +114,26 @@
   <script src="datos_cartas/datos_luna_5.js" onerror="__loadGrimoireFallback('datos_luna_5.js')"></script>
   <script src="datos_cartas/datos_luna_6.js" onerror="__loadGrimoireFallback('datos_luna_6.js')"></script>
 
+  <!-- 1C. Enciclopedia Iconográfica Rider-Waite-Smith (5 volúmenes locales) -->
+  <script src="datos_cartas/simbologia/simbologia_mayores.js?v=1"></script>
+  <script src="datos_cartas/simbologia/simbologia_bastos.js?v=1"></script>
+  <script src="datos_cartas/simbologia/simbologia_copas.js?v=1"></script>
+  <script src="datos_cartas/simbologia/simbologia_espadas.js?v=1"></script>
+  <script src="datos_cartas/simbologia/simbologia_oros.js?v=1"></script>
+
   <!-- 2. Motor Unificador y Enrutador (78 Cartas) -->
-  <script src="motor_tarot.js?v=8"></script>
+  <script src="motor_tarot.js?v=9"></script>
 
   <!-- 3. Motor de Audio Sintético -->
   <script src="motor_audio.js"></script>
 
-  <!-- 4. Orquestador de Diorama AAA y los 22 Arcanos Mayores Modulares (/cartas/) -->
-  <script src="tarot_diorama_renderer.js?v=6"></script>
-  <script src="cartas/el_loco.js"></script>
-  <script src="cartas/el_mago.js"></script>
-  <script src="cartas/la_sacerdotisa.js"></script>
-  <script src="cartas/la_emperatriz.js"></script>
-  <script src="cartas/el_emperador.js"></script>
-  <script src="cartas/el_hierofante.js"></script>
-  <script src="cartas/los_enamorados.js"></script>
-  <script src="cartas/el_carro.js"></script>
-  <script src="cartas/la_fuerza.js"></script>
-  <script src="cartas/el_ermitano.js"></script>
-  <script src="cartas/la_rueda.js" onerror="__loadGrimoireFallback('cartas/la_rueda_de_la_fortuna.js')"></script>
-  <script src="cartas/la_justicia.js"></script>
-  <script src="cartas/el_colgado.js"></script>
-  <script src="cartas/la_muerte.js"></script>
-  <script src="cartas/la_templanza.js"></script>
-  <script src="cartas/el_diablo.js"></script>
-  <script src="cartas/la_torre.js"></script>
-  <script src="cartas/la_estrella.js"></script>
-  <script src="cartas/la_luna.js"></script>
-  <script src="cartas/el_sol.js"></script>
-  <script src="cartas/el_juicio.js"></script>
-  <script src="cartas/el_mundo.js"></script>
+  <!-- 4. Motor Visual WebP (78 Cartas Rider-Waite-Smith en img/cartas/) -->
+  <script src="tarot_diorama_renderer.js?v=9"></script>
 
-  <!-- Puente de Alias y Verificador de Carga de los 22 Arcanos -->
-  <script>
-    (function verifyAndMapArcanaRegistry() {
-      const reg = window.ARCANA_REGISTRY = window.ARCANA_REGISTRY || {};
-      const aliasGroups = [
-        ["fool", "el_loco", "loco", "0", "00", "major_0", "maj_0"],
-        ["magician", "el_mago", "la_maga", "mago", "I", "1", "major_1", "maj_1"],
-        ["priestess", "high_priestess", "la_sacerdotisa", "la_papisa", "II", "2", "major_2", "maj_2"],
-        ["empress", "la_emperatriz", "III", "3", "major_3", "maj_3"],
-        ["emperor", "el_emperador", "IV", "4", "major_4", "maj_4"],
-        ["hierophant", "el_hierofante", "el_papa", "pope", "V", "5", "major_5", "maj_5"],
-        ["lovers", "los_enamorados", "los_amantes", "VI", "6", "major_6", "maj_6"],
-        ["chariot", "el_carro", "VII", "7", "major_7", "maj_7"],
-        ["strength", "fortitude", "la_fuerza", "VIII", "8", "major_8", "maj_8"],
-        ["hermit", "el_ermitano", "el_ermitaño", "IX", "9", "major_9", "maj_9"],
-        ["wheel", "wheel_of_fortune", "fortune", "la_rueda", "la_rueda_de_la_fortuna", "X", "10", "major_10", "maj_10"],
-        ["justice", "la_justicia", "XI", "11", "major_11", "maj_11"],
-        ["hanged", "hanged_man", "el_colgado", "XII", "12", "major_12", "maj_12"],
-        ["death", "la_muerte", "XIII", "13", "major_13", "maj_13"],
-        ["temperance", "la_templanza", "XIV", "14", "major_14", "maj_14"],
-        ["devil", "el_diablo", "XV", "15", "major_15", "maj_15"],
-        ["tower", "la_torre", "XVI", "16", "major_16", "maj_16"],
-        ["star", "la_estrella", "XVII", "17", "major_17", "maj_17"],
-        ["moon", "la_luna", "XVIII", "18", "major_18", "maj_18"],
-        ["sun", "el_sol", "XIX", "19", "major_19", "maj_19"],
-        ["judgement", "judgment", "el_juicio", "XX", "20", "major_20", "maj_20"],
-        ["world", "el_mundo", "XXI", "21", "major_21", "maj_21"]
-      ];
-      const missing = [];
-      aliasGroups.forEach(function (group) {
-        const found = group.map(function (k) { return reg[k]; }).find(Boolean);
-        if (found) {
-          group.forEach(function (k) { reg[k] = found; });
-        } else {
-          missing.push(group[1] + ".js");
-        }
-      });
-      if (missing.length === 0) {
-        console.log("%c✦ [CARTA.HTML] Los 22 Arcanos Mayores AAA + 12 Volúmenes del Grimorio están activos.", "color: #fde047; font-weight: bold;");
-      } else {
-        console.warn("⚠️ Faltan cargar o tienen otro nombre en /cartas/ los siguientes archivos:", missing);
-      }
-    })();
-  </script>
-
-  <!-- 5. Concilio del Velo Astral y Layout Maestro del Códice -->
+  <!-- 5. Concilio del Velo Astral, Simbología UI y Layout Maestro del Códice -->
   <script src="concilio_tarotistas.js?v=7"></script>
-  <script src="layout_arcano.js?v=12"></script>
+  <script src="simbologia_ui.js?v=1"></script>
+  <script src="layout_arcano.js?v=14"></script>
 
   <!-- 6. Arranque Blindado de la Aplicación (Compatible 100% con file:///) -->
   <script>
@@ -346,7 +291,7 @@
         if (!routeData || !routeData.card) {
           return React.createElement(
             "div",
-            { className: "min-h-screen flex items-center justify-center font-['Cinzel'] p-6 text-center text-amber-400" },
+            { className: "min-h-screen flex items-center justify-center font-display p-6 text-center text-amber-400" },
             "Verificá que motor_tarot.js y datos_cartas.js estén en la misma carpeta."
           );
         }
@@ -355,7 +300,7 @@
         if (!Layout) {
           return React.createElement(
             "div",
-            { className: "min-h-screen flex items-center justify-center font-['Cinzel'] p-6 text-center text-amber-400" },
+            { className: "min-h-screen flex items-center justify-center font-display p-6 text-center text-amber-400" },
             "Error al compilar layout_arcano.js. Revisá la consola con F12."
           );
         }

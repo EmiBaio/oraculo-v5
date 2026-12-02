@@ -1,14 +1,16 @@
 // ============================================================================
-// ARCHIVO: build_prod.mjs (v8.3 • 78 Cartas SEO Estáticas + 0 Render-Blocking)
+// ARCHIVO: build_prod.mjs (v11.0 • 78 Cartas SEO + Enciclopedia Iconográfica RWS)
 // Compilador de Producción para Oráculo del Velo Astral
 // - Elimina @babel/standalone (-2.8 MB) y cdn.tailwindcss.com (-410 KB JIT)
-// - Incrusta styles.min.css inline en cada HTML (0 ms de CSS bloqueante)
+// - Incrusta styles.min.css + simbologia.css inline en cada HTML (0 ms bloqueante)
 // - Carga Google Fonts (Cinzel + Lora + Plus Jakarta Sans) de forma asíncrona
-// - Separa core.bundle (~45 KB) de grimorio.bundle (diferido en index.html)
+// - Separa core.bundle (~30 KB) de grimorio.bundle (sin SVG legacy ni /cartas/*.js)
 // - Empaqueta los 4 palos menores editoriales (Bastos, Copas, Espadas, Oros)
-// - Pre-renderiza 78 páginas HTML estáticas en dist/cartas/<slug>.html con
-//   <h1>, Luz y Sombra, 5 Dominios, Psicomagia, FAQs, Concilio y JSON-LD completo
-// - Genera automáticamente dist/sitemap.xml con las 82 URLs canónicas
+// - Pre-renderiza 78 páginas HTML estáticas en dist/cartas/<slug>.html con:
+//   <h1>, Luz y Sombra, 5 Dominios, Psicomagia, Enciclopedia Iconográfica RWS
+//   (#simbologia-ilustracion), 3 Nodos Interactivos Calibrados, Botón de Lámina,
+//   FAQs unificadas (Lectura + Simbología), Concilio y JSON-LD completo
+// - Genera automáticamente dist/sitemap.xml con las 85 URLs canónicas
 // ============================================================================
 
 import fs from "node:fs";
@@ -18,11 +20,26 @@ import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import esbuild from "esbuild";
+import {
+  cargarSimbologiaEnNode,
+  auditarCruceSimbologia,
+  generarHtmlBotonSimbologia,
+  generarHtmlNodosCalibrados,
+  generarHtmlSimbologia,
+  obtenerEntidadesFaqSimbologia
+} from "./simbologia_builder.mjs";
+import {
+  cargarCombinacionesEnNode,
+  renderCombinationPageHtml,
+  renderCombinationsHubHtml,
+  generarBloqueCombinacionesParaCarta
+} from "./combinaciones_builder.mjs";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
 const ASSETS = path.join(DIST, "assets");
 const DIST_CARDS = path.join(DIST, "cartas");
+const DIST_COMBOS = path.join(DIST, "combinaciones");
 const SITE_URL = "https://emibaio.github.io/oraculo-v5/";
 const TODAY_ISO = new Date().toISOString().slice(0, 10);
 
@@ -82,7 +99,7 @@ function copyDirRecursive(src, dest) {
 function extractBabelJsx(relPath, rawCode) {
   const captured = [];
   const sandbox = {
-    window: { ARCANA_REGISTRY: {} },
+    window: {},
     globalThis: null,
     console: { log() {}, warn() {}, error() {} },
     Babel: {
@@ -187,62 +204,13 @@ function addMetricFontFallback(html) {
     );
 }
 
-function buildFastCardBackSvg() {
-  return (
-    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 768" width="512" height="768">' +
-    '<defs>' +
-    '<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7d3"/><stop offset=".14" stop-color="#c88b2c"/><stop offset=".3" stop-color="#ffe88d"/><stop offset=".52" stop-color="#8f5019"/><stop offset=".72" stop-color="#ffd45c"/><stop offset=".88" stop-color="#b87924"/><stop offset="1" stop-color="#fff4c3"/></linearGradient>' +
-    '<linearGradient id="amethyst" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#48215e"/><stop offset=".42" stop-color="#21112f"/><stop offset="1" stop-color="#110d20"/></linearGradient>' +
-    '<radialGradient id="heart" cx="50%" cy="42%" r="68%"><stop stop-color="#552278"/><stop offset=".58" stop-color="#291338"/><stop offset="1" stop-color="#130e20"/></radialGradient>' +
-    '<linearGradient id="gold" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#fff8d7"/><stop offset=".18" stop-color="#ffdb65"/><stop offset=".36" stop-color="#d99a25"/><stop offset=".54" stop-color="#98551a"/><stop offset=".72" stop-color="#ffd85e"/><stop offset=".88" stop-color="#fff0a8"/><stop offset="1" stop-color="#a8611b"/></linearGradient>' +
-    '<radialGradient id="moon" cx="34%" cy="27%" r="78%"><stop stop-color="#fff4bf"/><stop offset=".22" stop-color="#f9d760"/><stop offset=".52" stop-color="#bd8027"/><stop offset=".82" stop-color="#72401f"/><stop offset="1" stop-color="#3b2030"/></radialGradient>' +
-    '<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffbe6" stop-opacity=".68"/><stop offset=".32" stop-color="#fff0b8" stop-opacity=".12"/><stop offset=".7" stop-color="#fff0b8" stop-opacity="0"/><stop offset="1" stop-color="#ffe071" stop-opacity=".18"/></linearGradient>' +
-    '<pattern id="grain" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 15H30M15 0V30" stroke="#bb8a48" stroke-opacity=".045" stroke-width=".65"/><circle cx="15" cy="15" r="1" fill="#f5d78c" fill-opacity=".11"/></pattern>' +
-    '<g id="corner" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round"><path d="M0 52V12Q0 0 12 0h40M7 39V14q0-7 7-7h25" stroke-width="2.1"/><path d="M13 27C24 27 26 17 26 10c9 4 12 12 10 19-2 8-10 12-18 10 9-1 13-7 13-12M6 48c9 0 13-4 14-12" stroke-width="1.5"/><path d="M16 5l3-5 3 5-3 5zM5 16l-5 3 5 3 5-3z" fill="#dbb35f" stroke-width=".8"/><circle cx="13" cy="13" r="1.4" fill="#f4d98f" stroke="none"/></g>' +
-    '<g id="star" fill="url(#gold)"><path d="M0-9 1.7-1.7 9 0 1.7 1.7 0 9-1.7 1.7-9 0-1.7-1.7Z"/><circle r="1.2" fill="#fff1ba"/></g>' +
-    '</defs>' +
-    '<rect x="16" y="23" width="480" height="740" rx="32" fill="#07060c" stroke="#5b351d" stroke-width="4"/>' +
-    '<rect x="12" y="12" width="488" height="744" rx="31" fill="#090811" stroke="#1c1424" stroke-width="8"/>' +
-    '<rect x="20" y="20" width="472" height="728" rx="25" fill="url(#edge)" stroke="#fff0b0" stroke-opacity=".74" stroke-width="1.5"/>' +
-    '<rect x="27" y="27" width="458" height="714" rx="21" fill="#17111f" stroke="#38243b" stroke-width="2"/>' +
-    '<rect x="30" y="30" width="452" height="708" rx="19" fill="none" stroke="#f5d989" stroke-opacity=".52" stroke-width="1"/>' +
-    '<rect x="34" y="34" width="444" height="700" rx="18" fill="url(#amethyst)" stroke="#ffd96a" stroke-opacity=".85" stroke-width="2"/>' +
-    '<rect x="39" y="39" width="434" height="690" rx="15" fill="url(#sheen)" opacity=".23"/>' +
-    '<path d="M256 59 Q276 84 321 84 H415 Q451 84 451 120 V660 Q451 696 415 696 H321 Q276 696 256 721 Q236 696 191 696 H97 Q61 696 61 660 V120 Q61 84 97 84 H191 Q236 84 256 59Z" fill="#05030b" opacity=".68"/>' +
-    '<path d="M256 53 Q276 78 321 78 H415 Q451 78 451 114 V654 Q451 690 415 690 H321 Q276 690 256 715 Q236 690 191 690 H97 Q61 690 61 654 V114 Q61 78 97 78 H191 Q236 78 256 53Z" fill="url(#heart)" stroke="url(#gold)" stroke-width="4.5"/>' +
-    '<rect x="34" y="34" width="444" height="700" rx="18" fill="url(#grain)"/>' +
-    '<g transform="translate(49 51)"><use href="#corner" xlink:href="#corner"/></g>' +
-    '<g transform="translate(463 51) scale(-1 1)"><use href="#corner" xlink:href="#corner"/></g>' +
-    '<g transform="translate(49 717) scale(1 -1)"><use href="#corner" xlink:href="#corner"/></g>' +
-    '<g transform="translate(463 717) scale(-1 -1)"><use href="#corner" xlink:href="#corner"/></g>' +
-    '<g fill="none" stroke="url(#gold)" stroke-width="1.4" opacity=".82">' +
-    '<ellipse cx="256" cy="384" rx="137" ry="239"/>' +
-    '<ellipse cx="256" cy="384" rx="118" ry="214" stroke-opacity=".5"/>' +
-    '<path d="M256 131v94M256 543v94M104 384h89M319 384h89" stroke-dasharray="2 7"/>' +
-    '<path d="M165 208q24 18 47 10M347 208q-24 18-47 10M165 560q24-18 47-10M347 560q-24-18-47-10" stroke-opacity=".7"/>' +
-    '</g>' +
-    '<g transform="translate(256 144) scale(.8)"><use href="#star" xlink:href="#star"/></g>' +
-    '<g transform="translate(256 624) scale(.8)"><use href="#star" xlink:href="#star"/></g>' +
-    '<g transform="translate(0 8)" opacity=".9"><path d="M256 235 289 276 339 267 346 318 391 344 368 389 391 434 346 460 339 511 289 502 256 543 223 502 173 511 166 460 121 434 144 389 121 344 166 318 173 267 223 276Z" fill="#100b17" stroke="#663915" stroke-width="11" stroke-linejoin="round"/></g>' +
-    '<path d="M256 235 289 276 339 267 346 318 391 344 368 389 391 434 346 460 339 511 289 502 256 543 223 502 173 511 166 460 121 434 144 389 121 344 166 318 173 267 223 276Z" fill="#160e1c" stroke="#70451f" stroke-width="9" stroke-linejoin="round"/>' +
-    '<path d="M256 245 286 283 333 275 339 323 381 347 360 389 381 431 339 455 333 503 286 495 256 533 226 495 179 503 173 455 131 431 152 389 131 347 173 323 179 275 226 283Z" fill="url(#gold)" stroke="#fff1a2" stroke-width="2.5" stroke-linejoin="round"/>' +
-    '<path d="M256 267 278 294 313 288 318 324 349 342 333 374 349 406 318 424 313 460 278 454 256 481 234 454 199 460 194 424 163 406 179 374 163 342 194 324 199 288 234 294Z" fill="#281431" stroke="#54311d" stroke-width="5" stroke-linejoin="round"/>' +
-    '<circle cx="256" cy="374" r="72" fill="url(#moon)" stroke="#fff0a1" stroke-width="3"/>' +
-    '<circle cx="256" cy="374" r="62" fill="none" stroke="#643a20" stroke-opacity=".8" stroke-width="1.5"/>' +
-    '<path d="M270 323c-27 7-44 32-41 59 3 30 31 52 61 49 12-1 22-6 30-14-7 22-28 38-52 39-35 1-64-27-64-62 0-36 29-65 65-65 7 0 14 1 21 4-6-6-13-9-20-10Z" fill="#1d102b" stroke="#f5d987" stroke-width="3" stroke-linejoin="round"/>' +
-    '<path d="M280 353 286 368 301 374 286 380 280 395 274 380 259 374 274 368Z" fill="#f6dfa1"/>' +
-    '<circle cx="256" cy="374" r="4" fill="#fffbe1"/>' +
-    '</svg>'
-  );
-}
-
 function buildAltarPrepaintShell(cardBackPath) {
   return (
     '<div style="background:radial-gradient(ellipse at 50% 25%, #190e30 0%, #090510 55%, #040207 100%)" class="fixed inset-0 overflow-hidden select-none text-amber-50">' +
     '<div class="absolute inset-0 flex flex-col justify-start z-10 pt-2 sm:pt-3 lg:pt-4 pb-8 lg:pb-10 overflow-y-auto overflow-x-hidden">' +
     '<header class="flex items-center justify-between px-4 sm:px-6 lg:px-10 z-40 flex-shrink-0 h-11 lg:h-12">' +
     '<div class="font-ui flex items-center gap-2 sm:gap-3 px-4 sm:px-5 py-2 rounded-full bg-[#130b24]/95 border border-[#d4af37]/60 text-xs sm:text-sm font-semibold text-amber-100">' +
-    '<span>Grimorio: <strong class="text-amber-300">0/22</strong> Arcanos</span>' +
+    '<span>Grimorio: <strong class="text-amber-300">0/78</strong> Arcanos</span>' +
     '</div>' +
     '<div aria-hidden="true" class="w-10 h-10 rounded-full bg-[#120a22]/90 border border-[#d4af37]/50"></div>' +
     '</header>' +
@@ -262,9 +230,9 @@ function buildAltarPrepaintShell(cardBackPath) {
     '</section>' +
     '<main class="relative z-30 flex-1 flex flex-col items-center justify-start lg:justify-center w-full">' +
     '<div class="relative z-20 flex flex-col items-center gap-3.5 sm:gap-6 lg:gap-7 mt-1 mb-6">' +
-    '<div class="relative w-28 h-40 sm:w-40 sm:h-60 lg:w-[186px] lg:h-[280px] xl:w-[214px] xl:h-[324px]">' +
+    '<div class="relative w-24 h-[168px] sm:w-36 sm:h-[252px] lg:w-[166px] lg:h-[288px] xl:w-[190px] xl:h-[330px]">' +
     '<div aria-hidden="true" class="absolute -inset-10 lg:-inset-14 rounded-full pointer-events-none" style="background:radial-gradient(circle, rgba(245,158,11,0.24) 0%, rgba(168,85,247,0.12) 45%, transparent 72%)"></div>' +
-    '<img src="' + cardBackPath + '" width="512" height="768" alt="Mazo del Oráculo del Velo Astral" fetchpriority="high" decoding="async" class="relative block w-full h-full object-contain rounded-xl shadow-xl" />' +
+    '<img src="' + cardBackPath + '" width="440" height="768" alt="Mazo del Oráculo del Velo Astral" fetchpriority="high" decoding="async" class="relative block w-full h-full object-contain rounded-xl shadow-xl" />' +
     '</div>' +
     '<div class="flex flex-col items-center gap-3 sm:gap-3.5 z-50 px-4 w-full max-w-3xl">' +
     '<div class="font-display px-8 sm:px-11 lg:px-14 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-[#b88920] via-[#f3d06b] to-[#b88920] text-[#09050e] font-bold tracking-[0.12em] uppercase text-sm sm:text-base shadow-xl">✦ Barajar el Destino</div>' +
@@ -291,7 +259,7 @@ function loadFullTarotCatalog() {
     globalThis: win,
     localStorage: win.localStorage,
     URLSearchParams,
-    navigator: { userAgent: 'node-build' },
+    navigator: { userAgent: "node-build" },
     document: { body: null },
     console: { log() {}, warn() {}, error() {} }
   };
@@ -363,9 +331,11 @@ function rewriteStaticCardLinks(html, slugById) {
 }
 
 // Genera una página HTML estática completa e hidratable en dist/cartas/<slug>.html
-function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineCssBlock, vendorAsset, coreAsset, grimorioAsset, cartaAsset }) {
+function renderStaticCardHtml({ card, cardSimbologia, combosBlockHtml = "", neighbors, author, reviewer, slug, inlineCssBlock, vendorAsset, coreAsset, grimorioAsset, cartaAsset }) {
   const isMajor = card.type === "major" || card.arcanaType === "major" || Number(card.id) <= 21;
   const canonicalUrl = SITE_URL + "cartas/" + slug + ".html";
+  const cardImageRel = "../img/cartas/" + slug + ".webp";
+  const cardImageAbs = SITE_URL + "img/cartas/" + slug + ".webp";
   const corr = card.correspondences || {};
   const rev = card.reversed || {};
   const revCorr = rev.correspondences || {};
@@ -379,7 +349,7 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
 
   const rawDesc =
     "Significado completo de " + card.name + " al derecho e invertida: amor, trabajo, dinero, salud, respuesta Sí o No (" +
-    (corr.yesNo || "consultar") + ") y consejo práctico. " + String(card.meaning || "");
+    (corr.yesNo || "consultar") + "), simbología de la ilustración Rider-Waite y consejo práctico. " + String(card.meaning || "");
   const metaDesc = rawDesc.replace(/\s+/g, " ").trim().slice(0, 158).replace(/\s+\S*$/, "") + ".";
 
   const faqs = [
@@ -418,6 +388,15 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
     }
   ];
 
+  // Unifica en un solo FAQPage JSON-LD las preguntas de lectura + las 3 preguntas SEO de la lámina RWS
+  const faqMainEntity = faqs.map(function (f) {
+    return {
+      "@type": "Question",
+      "name": f.question,
+      "acceptedAnswer": { "@type": "Answer", "text": f.answer }
+    };
+  }).concat(obtenerEntidadesFaqSimbologia(cardSimbologia));
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -427,7 +406,7 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
         "description": metaDesc,
         "inLanguage": "es",
         "mainEntityOfPage": canonicalUrl,
-        "image": SITE_URL + "img/og-cover.jpg",
+        "image": cardImageAbs,
         "dateModified": TODAY_ISO,
         "author": {
           "@type": "Person",
@@ -466,16 +445,21 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
       },
       {
         "@type": "FAQPage",
-        "mainEntity": faqs.map(function (f) {
-          return {
-            "@type": "Question",
-            "name": f.question,
-            "acceptedAnswer": { "@type": "Answer", "text": f.answer }
-          };
-        })
+        "mainEntity": faqMainEntity
       }
     ]
   };
+
+  const nodosCalibradosHtml = generarHtmlNodosCalibrados(cardSimbologia);
+  const botonSimbologiaHtml = generarHtmlBotonSimbologia(slug, { enFicha: true });
+  const seccionSimbologiaHtml = generarHtmlSimbologia(cardSimbologia);
+  const perCardSimbologiaScript = cardSimbologia
+    ? "window.SIMBOLOGIA_ILUSTRACIONES=window.SIMBOLOGIA_ILUSTRACIONES||{};window.SIMBOLOGIA_ILUSTRACIONES[" +
+      JSON.stringify(slug) +
+      "]=" +
+      safeJsonLd(cardSimbologia) +
+      ";"
+    : "";
 
   const prevLink = neighbors && neighbors.prev
     ? '<a href="' + escHtml(neighbors.prev.slug) + '.html" class="p-4 rounded-xl bg-[#0c0717]/95 border border-amber-500/35 hover:border-amber-300 transition flex items-center gap-4">' +
@@ -532,11 +516,11 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
     '  <meta property="og:title" content="' + escHtml(pageTitle) + '" />\n' +
     '  <meta property="og:description" content="' + escHtml(metaDesc) + '" />\n' +
     '  <meta property="og:url" content="' + escHtml(canonicalUrl) + '" />\n' +
-    '  <meta property="og:image" content="' + SITE_URL + 'img/og-cover.jpg" />\n' +
+    '  <meta property="og:image" content="' + escHtml(cardImageAbs) + '" />\n' +
     '  <meta name="twitter:card" content="summary_large_image" />\n' +
     '  <meta name="twitter:title" content="' + escHtml(pageTitle) + '" />\n' +
     '  <meta name="twitter:description" content="' + escHtml(metaDesc) + '" />\n' +
-    '  <meta name="twitter:image" content="' + SITE_URL + 'img/og-cover.jpg" />\n\n' +
+    '  <meta name="twitter:image" content="' + escHtml(cardImageAbs) + '" />\n\n' +
     '  <script type="application/ld+json">' + safeJsonLd(jsonLd) + '</script>\n\n' +
     '  <link rel="preconnect" href="https://fonts.googleapis.com" />\n' +
     '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n' +
@@ -544,14 +528,18 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
     '  <link rel="stylesheet" href="' + GOOGLE_FONTS_URL + '" media="print" onload="this.media=\'all\'" />\n' +
     '  <noscript><link rel="stylesheet" href="' + GOOGLE_FONTS_URL + '" /></noscript>\n' +
     '  ' + inlineCssBlock + '\n\n' +
-    '  <script>window.__VELO_STATIC_CARDS__=true;window.__VELO_STATIC_CARD_ID__=' + JSON.stringify(String(card.id)) + ';window.__VELO_BASE_PREFIX__="../";</script>\n' +
+    '  <script>window.__VELO_STATIC_CARDS__=true;window.__VELO_STATIC_CARD_ID__=' + JSON.stringify(String(card.id)) + ';window.__VELO_BASE_PREFIX__="../";' + perCardSimbologiaScript + '</script>\n' +
     '  <script defer src="../' + vendorAsset.path + '"></script>\n' +
     '  <script defer src="../' + coreAsset.path + '"></script>\n' +
     '  <script defer src="../' + grimorioAsset.path + '"></script>\n' +
     '  <script defer src="../' + cartaAsset.path + '"></script>\n\n' +
     '  <style>\n' +
     '    * { box-sizing: border-box; }\n' +
-    '    html, body { margin: 0; padding: 0; min-height: 100%; background-color: #040207; color: #fffbeb; font-family: \'Lora\', \'Lora Fallback\', Georgia, serif; font-size: 16px; line-height: 1.65; overflow-x: hidden; -webkit-font-smoothing: antialiased; }\n' +
+    '    html { margin: 0; padding: 0; min-height: 100%; background-color: #040207; color: #fffbeb; font-family: \'Lora\', \'Lora Fallback\', Georgia, serif; font-size: 16px; line-height: 1.65; overflow-x: hidden; -webkit-font-smoothing: antialiased; }\n' +
+    '    body { margin: 0; padding: 0; min-height: 100%; background-color: #040207; color: #fffbeb; font-size: 1rem; overflow-x: hidden; }\n' +
+    '    @media (min-width: 1280px) { html { font-size: 17px; } }\n' +
+    '    @media (min-width: 1600px) { html { font-size: 19px; } }\n' +
+    '    @media (min-width: 2048px) { html { font-size: 21px; } }\n' +
     '    .font-ui { font-family: \'Plus Jakarta Sans\', \'Jakarta Fallback\', system-ui, -apple-system, sans-serif; }\n' +
     '    .font-body { font-family: \'Lora\', \'Lora Fallback\', Georgia, serif; }\n' +
     '    .font-display, .font-cinzel, .font-cinzel-dec { font-family: \'Cinzel\', Georgia, serif; }\n' +
@@ -578,6 +566,13 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
     escHtml(isMajor ? "Arcano Mayor " + card.numeral : "Arcano Menor • Palo de " + card.suitName + " (" + card.numeral + ")") + '</span>\n' +
     '          <h1 class="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-amber-200">' + escHtml(card.name) + '</h1>\n' +
     '          <p class="font-ui text-sm sm:text-base uppercase tracking-[0.08em] text-amber-400">“' + escHtml(card.subtitle) + '”</p>\n' +
+    '          <div class="flex flex-col items-center pt-2">\n' +
+    '            <div class="carta-imagen-wrapper" style="max-width:252px;">\n' +
+    '              <img src="' + escHtml(cardImageRel) + '" width="440" height="768" alt="' + escHtml(card.imageAlt || ("Carta del tarot " + card.name)) + '" fetchpriority="high" decoding="async" class="w-[224px] h-[390px] sm:w-[252px] sm:h-[438px] object-contain rounded-xl bg-[#f2e8d2] border-2 border-[#d4af37]/80 shadow-xl" />\n' +
+    (nodosCalibradosHtml ? '              ' + nodosCalibradosHtml + '\n' : '') +
+    '            </div>\n' +
+    (botonSimbologiaHtml ? '            <div class="simbologia-btn-row">' + botonSimbologiaHtml + '</div>\n' : '') +
+    '          </div>\n' +
     '          <div class="flex flex-wrap justify-center gap-2 pt-2 text-xs font-ui">\n' +
     '            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200">Elemento: <strong>' + escHtml(corr.element || card.rootElement) + '</strong></span>\n' +
     '            <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/40 text-purple-200">Regente: <strong>' + escHtml(corr.astro || "") + '</strong></span>\n' +
@@ -601,8 +596,8 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
     '        <section class="space-y-5">\n' +
     '          <h2 class="font-display text-2xl sm:text-3xl text-amber-200">Los 5 Dominios de ' + escHtml(card.name) + '</h2>\n' +
     '          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">\n' +
-    '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-rose-500/40 space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-rose-300 font-bold">♥ Amor y Vínculos</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.love || "") + '</p></article>\n' +
-    '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-amber-500/30 space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-amber-300 font-bold">✦ Trabajo y Vocación</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.work || "") + '</p></article>\n' +
+    '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-rose-500/40 flex flex-col justify-between gap-3"><div class="space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-rose-300 font-bold">♥ Amor y Vínculos</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.love || "") + '</p></div><div class="pt-3 border-t border-rose-400/20 flex flex-wrap items-center justify-between gap-2"><span class="font-ui text-xs text-rose-200/85">¿Resuena con tu historia?</span><a href="../index.html?modo=amor" class="font-ui px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/65 text-rose-100 text-xs uppercase tracking-wider font-bold">♥ Probar en Tarot del Amor (6) ›</a></div></article>\n' +
+    '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-amber-500/30 flex flex-col justify-between gap-3"><div class="space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-amber-300 font-bold">✦ Trabajo y Vocación</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.work || "") + '</p></div><div class="pt-3 border-t border-amber-400/20 flex flex-wrap items-center justify-between gap-2"><span class="font-ui text-xs text-amber-200/85">¿Decisión laboral?</span><a href="../index.html?modo=cruz" class="font-ui px-3 py-1 rounded-full bg-sky-500/20 border border-sky-300/65 text-sky-100 text-xs uppercase tracking-wider font-bold">✚ Evaluar en Tirada en Cruz (5) ›</a></div></article>\n' +
     (domains.money ? '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-emerald-400/40 space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-emerald-300 font-bold">◈ Dinero y Recursos</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.money) + '</p></article>\n' : "") +
     '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-purple-500/30 space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-purple-300 font-bold">☾ Espíritu y Propósito</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.spirit || "") + '</p></article>\n' +
     (domains.healthAndEnergy ? '            <article class="p-6 rounded-2xl bg-[#0c0717]/95 border border-sky-500/40 space-y-2"><h3 class="font-ui text-sm uppercase tracking-wider text-sky-300 font-bold">✧ Cuerpo y Energía</h3><p class="text-base text-amber-50/95 leading-relaxed">' + escHtml(domains.healthAndEnergy) + '</p></article>\n' : "") +
@@ -636,6 +631,8 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
         (action.talismanPhrase ? '          <p class="text-center text-xl italic text-amber-200 font-semibold pt-2">“' + escHtml(action.talismanPhrase) + '”</p>\n' : "") +
         '        </section>\n\n'
       : "") +
+    (seccionSimbologiaHtml ? '        ' + seccionSimbologiaHtml + '\n\n' : '') +
+    (combosBlockHtml ? '        ' + combosBlockHtml + '\n\n' : '') +
     '        <section class="space-y-4">\n' +
     '          <h2 class="font-display text-2xl sm:text-3xl text-amber-200">Preguntas Frecuentes sobre ' + escHtml(card.name) + '</h2>\n' +
     '          ' + faqHtml + '\n' +
@@ -644,12 +641,22 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
     '          <span class="font-ui text-xs uppercase tracking-wider text-amber-300 font-bold block">✦ Autoría y Revisión del Concilio del Velo Astral</span>\n' +
     '          <p class="text-base text-amber-50/95">Redacción: <a href="../sobre-nosotros.html#' + escHtml(author.id) + '" class="text-amber-200 underline">' + escHtml(author.name) + '</a> (' + escHtml(author.role) + ') • Revisión simbólica: <a href="../sobre-nosotros.html#' + escHtml(reviewer.id) + '" class="text-emerald-300 underline">' + escHtml(reviewer.name) + '</a>.</p>\n' +
     '        </section>\n\n' +
+    '        <section aria-label="Tiradas interactivas recomendadas" class="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#1a0f2e] to-[#090513] border-2 border-[#d4af37]/75 text-center space-y-4">\n' +
+    '          <span class="font-ui text-xs uppercase tracking-[0.12em] text-amber-300 font-bold block">✦ Llevá la energía de ' + escHtml(card.name) + ' al Altar Interactivo</span>\n' +
+    '          <h2 class="font-display text-2xl sm:text-3xl text-amber-100 font-bold">Elegí tu tirada gratuita ahora</h2>\n' +
+    '          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1 font-ui text-xs uppercase tracking-wider font-bold">\n' +
+    '            <a href="../index.html?modo=amor" class="px-4 py-2.5 rounded-full bg-[#380b24] hover:bg-[#5e143a] border border-rose-300/80 text-rose-100">♥ Tarot del Amor (6)</a>\n' +
+    '            <a href="../index.html?modo=cruz" class="px-4 py-2.5 rounded-full bg-[#0a1830] hover:bg-[#153159] border border-sky-300/80 text-sky-100">✚ Tirada en Cruz (5)</a>\n' +
+    '            <a href="../index.html?modo=cruz-celta" class="px-4 py-2.5 rounded-full bg-[#231506] hover:bg-[#4a2b0d] border border-amber-300/80 text-amber-100">✦ Cruz Celta (10)</a>\n' +
+    '            <a href="../tarot-si-o-no.html" class="px-4 py-2.5 rounded-full bg-[#07211b] hover:bg-[#13352f] border border-emerald-400/75 text-emerald-100">♎ Tarot Sí o No</a>\n' +
+    '          </div>\n' +
+    '        </section>\n\n' +
     '        <footer class="pt-8 border-t border-amber-500/30 space-y-6">\n' +
     '          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">' + prevLink + nextLink + '</div>\n' +
     (relatedLinks ? '          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + relatedLinks + '</div>\n' : "") +
     '          <div class="pt-6 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-3 text-xs font-ui text-amber-200/90">\n' +
     '            <span>✦ Oráculo del Velo Astral</span>\n' +
-    '            <div class="flex flex-wrap gap-4"><a href="../index.html">Altar</a><a href="../tarot-si-o-no.html">Tarot Sí o No</a><a href="../sobre-nosotros.html">Sobre Nosotros</a><a href="../privacidad.html">Privacidad</a></div>\n' +
+    '            <div class="flex flex-wrap gap-4"><a href="../index.html">Altar</a><a href="../tarot-del-amor.html">Tarot del Amor</a><a href="../tirada-en-cruz.html">Tirada en Cruz</a><a href="../cruz-celta.html">Cruz Celta</a><a href="../tarot-si-o-no.html">Tarot Sí o No</a><a href="../sobre-nosotros.html">Sobre Nosotros</a><a href="../privacidad.html">Privacidad</a></div>\n' +
     '          </div>\n' +
     '        </footer>\n' +
     '      </main>\n' +
@@ -680,10 +687,14 @@ function renderStaticCardHtml({ card, neighbors, author, reviewer, slug, inlineC
   );
 }
 
-function buildSitemapXml(cards) {
+function buildSitemapXml(cards, combos = []) {
   const entries = [
     { loc: SITE_URL, changefreq: "weekly", priority: "1.0" },
+    { loc: SITE_URL + "tarot-del-amor.html", changefreq: "weekly", priority: "0.95" },
+    { loc: SITE_URL + "tirada-en-cruz.html", changefreq: "weekly", priority: "0.95" },
+    { loc: SITE_URL + "cruz-celta.html", changefreq: "weekly", priority: "0.95" },
     { loc: SITE_URL + "tarot-si-o-no.html", changefreq: "weekly", priority: "0.9" },
+    { loc: SITE_URL + "combinaciones.html", changefreq: "weekly", priority: "0.92" },
     { loc: SITE_URL + "sobre-nosotros.html", changefreq: "monthly", priority: "0.7" },
     { loc: SITE_URL + "privacidad.html", changefreq: "yearly", priority: "0.4" }
   ];
@@ -693,6 +704,13 @@ function buildSitemapXml(cards) {
       loc: SITE_URL + "cartas/" + c.slug + ".html",
       changefreq: "monthly",
       priority: isMajor ? "0.85" : "0.75"
+    });
+  }
+  for (const cb of combos) {
+    entries.push({
+      loc: SITE_URL + "combinaciones/" + cb.slug + ".html",
+      changefreq: "monthly",
+      priority: cb.isCurated ? "0.8" : "0.72"
     });
   }
   const body = entries.map(function (e) {
@@ -716,13 +734,14 @@ function buildSitemapXml(cards) {
 
 async function main() {
   const t0 = Date.now();
-  console.log("✦ Iniciando build de producción v8.4 (Vendor Local + LCP Instantáneo + 78 Cartas SEO)...\n");
+  console.log("✦ Iniciando build de producción v11.0 (78 Láminas WebP RWS + Enciclopedia Iconográfica + 0 SVG Legacy)...\n");
 
   if (fs.existsSync(DIST)) {
     fs.rmSync(DIST, { recursive: true, force: true });
   }
   fs.mkdirSync(ASSETS, { recursive: true });
   fs.mkdirSync(DIST_CARDS, { recursive: true });
+  fs.mkdirSync(DIST_COMBOS, { recursive: true });
   fs.writeFileSync(path.join(DIST, ".nojekyll"), "", "utf8");
 
   copyDirRecursive(path.join(ROOT, "img"), path.join(DIST, "img"));
@@ -736,7 +755,31 @@ async function main() {
   const reportRows = [];
 
   // --------------------------------------------------------------------------
-  // 1. Compilar Tailwind CSS v3 estático -> assets/styles.min.css (inline)
+  // 0. Cargar Enciclopedia Iconográfica Rider-Waite-Smith (78 cartas)
+  // --------------------------------------------------------------------------
+  const { mapa: simbologiaMap, archivos: archivosSimbologia } = cargarSimbologiaEnNode(ROOT);
+  auditarCruceSimbologia(simbologiaMap, path.join(ROOT, "img", "cartas"));
+
+  const { engine: combosEngine } = cargarCombinacionesEnNode(ROOT);
+  const activeLocale = "es";
+  const localeCtx = combosEngine.getLocaleData(activeLocale);
+  const allCombinations = combosEngine.buildAllCombinations(activeLocale);
+  if (allCombinations.length !== 231) {
+    throw new Error("[Combinaciones] Se esperaban 231 pares de Arcanos Mayores, se obtuvieron: " + allCombinations.length);
+  }
+  console.log("[Combinaciones] Generadas " + allCombinations.length + " combinaciones relacionales (" + allCombinations.filter((c) => c.isCurated).length + " curadas a mano).");
+
+  const combosCssMin = await esbuild.transform(readUtf8("combinaciones.css"), {
+    loader: "css",
+    minify: true,
+    legalComments: "none",
+    sourcefile: "combinaciones.css"
+  });
+  const combosCssClean = combosCssMin.code.trim().replace(/<\/style/gi, "<\\/style");
+  const combosInlineCssBlock = '<style id="velo-combos-css">' + combosCssClean + "</style>";
+
+  // --------------------------------------------------------------------------
+  // 1. Compilar Tailwind CSS v3 + simbologia.css -> assets/styles.min.css (inline)
   // --------------------------------------------------------------------------
   const twBin = path.join(ROOT, "node_modules", "tailwindcss", "lib", "cli.js");
   if (!fs.existsSync(twBin)) {
@@ -754,7 +797,20 @@ async function main() {
     ],
     { stdio: "inherit" }
   );
-  const cssStr = fs.readFileSync(cssOutPath, "utf8").replace(/<\/style/gi, "<\\/style");
+  let cssStr = fs.readFileSync(cssOutPath, "utf8");
+  if (fs.existsSync(path.join(ROOT, "simbologia.css"))) {
+    const simbCssMin = await esbuild.transform(readUtf8("simbologia.css"), {
+      loader: "css",
+      minify: true,
+      legalComments: "none",
+      sourcefile: "simbologia.css"
+    });
+    cssStr += "\n" + simbCssMin.code.trim();
+  }
+  cssStr += "\n@media (min-width:1280px){html{font-size:17px}}@media (min-width:1600px){html{font-size:19px}}@media (min-width:2048px){html{font-size:21px}}";
+  cssStr = cssStr.replace(/<\/style/gi, "<\\/style");
+  fs.writeFileSync(cssOutPath, cssStr, "utf8");
+
   const cssBuf = Buffer.from(cssStr, "utf8");
   const cssGz = zlib.gzipSync(cssBuf, { level: 9 });
   const cssHash = shortHash(cssBuf);
@@ -762,10 +818,21 @@ async function main() {
   const inlineCssBlock = '<style id="velo-tw-css">' + cssStr + "</style>";
 
   // --------------------------------------------------------------------------
-  // 1B. Dorso Vectorial Ultrarrápido (0 filtros GaussianBlur) -> assets/card-back.svg
+  // 1B. Dorso WebP Real (img/cartas/dorso.webp con hash de caché)
   // --------------------------------------------------------------------------
-  const cardBackSvg = buildFastCardBackSvg();
-  const cardBackAsset = writeAssetAndReport("card-back.svg", cardBackSvg, reportRows);
+  const dorsoDiskPath = path.join(ROOT, "img", "cartas", "dorso.webp");
+  if (!fs.existsSync(dorsoDiskPath)) {
+    throw new Error("Falta el dorso en img/cartas/dorso.webp. Copiá el archivo antes de compilar.");
+  }
+  const dorsoBuf = fs.readFileSync(dorsoDiskPath);
+  const dorsoHash = shortHash(dorsoBuf);
+  const cardBackAsset = { path: "img/cartas/dorso.webp?v=" + dorsoHash, hash: dorsoHash };
+  reportRows.push({
+    file: "img/cartas/dorso.webp",
+    raw: kb(dorsoBuf.length),
+    gzip: kb(dorsoBuf.length),
+    hash: dorsoHash
+  });
 
   // --------------------------------------------------------------------------
   // 1C. Bundle Vendor Autónomo Local (React 18.3.1 + ReactDOM + Framer Motion 10.18.0)
@@ -789,7 +856,6 @@ async function main() {
   // 2. Bundle Crítico 1: assets/core.bundle.min.js (~45 KB gzip)
   // --------------------------------------------------------------------------
   const coreParts = [];
-  coreParts.push("window.ARCANA_REGISTRY=window.ARCANA_REGISTRY||{};");
   coreParts.push(await minifyPlainJs(readUtf8("datos_cartas.js"), "datos_cartas.js"));
   coreParts.push(
     'if(typeof MAJOR_ARCANA!=="undefined"&&!window.MAJOR_ARCANA)window.MAJOR_ARCANA=MAJOR_ARCANA;' +
@@ -802,10 +868,9 @@ async function main() {
 
   // --------------------------------------------------------------------------
   // 3. Bundle Diferido: assets/grimorio.bundle.min.js
-  //    Incluye los 4 palos menores editoriales + 12 volúmenes + Trina + Sí/No + Concilio + 22 Dioramas
+  //    Incluye los 4 palos menores editoriales + 12 volúmenes + Trina + Sí/No + Concilio + Simbología RWS
   // --------------------------------------------------------------------------
   const grimorioParts = [];
-  grimorioParts.push("window.ARCANA_REGISTRY=window.ARCANA_REGISTRY||{};");
   for (const mf of [
     "datos_cartas/datos_menores_bastos.js",
     "datos_cartas/datos_menores_copas.js",
@@ -834,108 +899,103 @@ async function main() {
     "datos_cartas/datos_luna_5.js",
     "datos_cartas/datos_luna_6.js",
     "datos_cartas/datos_trina.js",
-    "datos_cartas/datos_sino.js"
+    "datos_cartas/datos_sino.js",
+    "datos_cartas/datos_cruz_celta_arcanos.js",
+    "datos_cartas/datos_cruz_celta.js",
+    "datos_cartas/datos_cruz_simple_ext.js",
+    "datos_cartas/datos_cruz_simple.js",
+    "datos_cartas/datos_tarot_amor_ext.js",
+    "datos_cartas/datos_tarot_amor.js"
   ];
   for (const gf of grimoireFiles) {
-    if (fs.existsSync(path.join(ROOT, gf))) {
-      grimorioParts.push(await minifyPlainJs(readUtf8(gf), gf));
+    const actualGf = resolveDataFile(gf);
+    if (actualGf) {
+      grimorioParts.push(await minifyPlainJs(readUtf8(actualGf), actualGf));
     }
   }
   if (fs.existsSync(path.join(ROOT, "concilio_tarotistas.js"))) {
     grimorioParts.push(await minifyPlainJs(readUtf8("concilio_tarotistas.js"), "concilio_tarotistas.js"));
   }
+  // Nota v11.0: Los 5 archivos simbologia_*.js ya NO inflan grimorio.bundle.min.js (-163 KB gzip).
+  // Cada dist/cartas/<slug>.html recibe inline solo su propia carta y dist/carta.html carga simbologia.all.min.js.
 
-  const majorCardFiles = [
-    "cartas/el_loco.js",
-    "cartas/el_mago.js",
-    "cartas/la_sacerdotisa.js",
-    "cartas/la_emperatriz.js",
-    "cartas/el_emperador.js",
-    "cartas/el_hierofante.js",
-    "cartas/los_enamorados.js",
-    "cartas/el_carro.js",
-    "cartas/la_fuerza.js",
-    "cartas/el_ermitano.js",
-    fs.existsSync(path.join(ROOT, "cartas/la_rueda.js")) ? "cartas/la_rueda.js" : "cartas/la_rueda_de_la_fortuna.js",
-    "cartas/la_justicia.js",
-    "cartas/el_colgado.js",
-    "cartas/la_muerte.js",
-    "cartas/la_templanza.js",
-    "cartas/el_diablo.js",
-    "cartas/la_torre.js",
-    "cartas/la_estrella.js",
-    "cartas/la_luna.js",
-    "cartas/el_sol.js",
-    "cartas/el_juicio.js",
-    "cartas/el_mundo.js"
-  ];
-  for (const cf of majorCardFiles) {
-    grimorioParts.push(await compileJsxFile(cf));
-  }
-
-  const aliasAndSync = await minifyPlainJs(`
+  const finalizeGrimorio = await minifyPlainJs(`
     (function finalizeExtendedGrimorio() {
-      var reg = window.ARCANA_REGISTRY = window.ARCANA_REGISTRY || {};
-      var aliasGroups = [
-        ["fool", "el_loco", "loco", "0", "00", "major_0", "maj_0"],
-        ["magician", "el_mago", "la_maga", "mago", "I", "1", "major_1", "maj_1"],
-        ["priestess", "high_priestess", "la_sacerdotisa", "la_papisa", "II", "2", "major_2", "maj_2"],
-        ["empress", "la_emperatriz", "III", "3", "major_3", "maj_3"],
-        ["emperor", "el_emperador", "IV", "4", "major_4", "maj_4"],
-        ["hierophant", "el_hierofante", "el_papa", "pope", "V", "5", "major_5", "maj_5"],
-        ["lovers", "los_enamorados", "los_amantes", "VI", "6", "major_6", "maj_6"],
-        ["chariot", "el_carro", "VII", "7", "major_7", "maj_7"],
-        ["strength", "fortitude", "la_fuerza", "VIII", "8", "major_8", "maj_8"],
-        ["hermit", "el_ermitano", "el_ermitaño", "IX", "9", "major_9", "maj_9"],
-        ["wheel", "wheel_of_fortune", "fortune", "la_rueda", "la_rueda_de_la_fortuna", "X", "10", "major_10", "maj_10"],
-        ["justice", "la_justicia", "XI", "11", "major_11", "maj_11"],
-        ["hanged", "hanged_man", "el_colgado", "XII", "12", "major_12", "maj_12"],
-        ["death", "la_muerte", "XIII", "13", "major_13", "maj_13"],
-        ["temperance", "la_templanza", "XIV", "14", "major_14", "maj_14"],
-        ["devil", "el_diablo", "XV", "15", "major_15", "maj_15"],
-        ["tower", "la_torre", "XVI", "16", "major_16", "maj_16"],
-        ["star", "la_estrella", "XVII", "17", "major_17", "maj_17"],
-        ["moon", "la_luna", "XVIII", "18", "major_18", "maj_18"],
-        ["sun", "el_sol", "XIX", "19", "major_19", "maj_19"],
-        ["judgement", "judgment", "el_juicio", "XX", "20", "major_20", "maj_20"],
-        ["world", "el_mundo", "XXI", "21", "major_21", "maj_21"]
-      ];
-      aliasGroups.forEach(function (group) {
-        var found = group.map(function (k) { return reg[k]; }).find(Boolean);
-        if (found) group.forEach(function (k) { reg[k] = found; });
-      });
       if (window.TAROT_DB && typeof window.TAROT_DB.syncExtendedData === "function") {
         window.TAROT_DB.syncExtendedData();
       }
-      window.__veloGrimorioReady = true;
-      try { window.dispatchEvent(new CustomEvent("velo-grimorio-ready")); } catch (e) {}
+      if (!window.__VELO_HAS_EXTRA_BUNDLE__) {
+        window.__veloGrimorioReady = true;
+        try { window.dispatchEvent(new CustomEvent("velo-grimorio-ready")); } catch (e) {}
+      }
     })();
   `, "finalize_grimorio.js");
-  grimorioParts.push(aliasAndSync);
+  grimorioParts.push(finalizeGrimorio);
 
   const grimorioAsset = writeAssetAndReport("grimorio.bundle.min.js", grimorioParts.join(";\n"), reportRows);
 
   // --------------------------------------------------------------------------
-  // 4. Bundle Crítico 2 (index.html): assets/altar.bundle.min.js
+  // 4. Bundle Crítico 2 (index.html): assets/altar.bundle.min.js (Liviano • Móvil Fast)
   // --------------------------------------------------------------------------
   const altarParts = [];
   for (const af of [
     "rig_sibilia.js",
     "motor_tirada_trina.js",
     "motor_tirada_sino.js",
+    "perfil_consultante.js",
     "grimorio_personal.js",
+    "particulas.js",
+    "diorama_carta.js",
+    "vista_carta_unica.js",
+    "escenario_altar.js",
     "motor_tirada.js"
   ]) {
     if (fs.existsSync(path.join(ROOT, af))) {
       altarParts.push(await compileJsxFile(af));
     }
   }
+  // motor_tirada.js renderiza el botón de simbología nativamente en React (0 MutationObserver).
   const altarAsset = writeAssetAndReport("altar.bundle.min.js", altarParts.join(";\n"), reportRows);
+
+  // --------------------------------------------------------------------------
+  // 4B. Bundle Bajo Demanda (index.html): assets/motores_extra.bundle.min.js
+  //     Motores secundarios (Cruz Celta, Tirada en Cruz, Tarot del Amor y Tarjeta
+  //     Compartible): se descargan en paralelo con el Grimorio al primer toque o ?modo=
+  //     sin frenar la apertura inicial en celulares ni inflar las 78 fichas SEO.
+  // --------------------------------------------------------------------------
+  const extraParts = [];
+  for (const ef of [
+    "motor_cruz_celta.js",
+    "motor_cruz_simple.js",
+    "motor_tarot_amor.js",
+    "tarjeta_compartible.js",
+    "modo_mazo_fisico.js"
+  ]) {
+    if (fs.existsSync(path.join(ROOT, ef))) {
+      extraParts.push(await compileJsxFile(ef));
+    }
+  }
+  const motoresExtraAsset = writeAssetAndReport("motores_extra.bundle.min.js", extraParts.join(";\n"), reportRows);
 
   // --------------------------------------------------------------------------
   // 5. Bundle Crítico 2 (carta.html y 78 páginas): assets/carta.bundle.min.js
   // --------------------------------------------------------------------------
-  const cartaAsset = writeAssetAndReport("carta.bundle.min.js", await compileJsxFile("layout_arcano.js"), reportRows);
+  const cartaParts = [await compileJsxFile("layout_arcano.js")];
+  if (fs.existsSync(path.join(ROOT, "simbologia_ui.js"))) {
+    cartaParts.push(await minifyPlainJs(readUtf8("simbologia_ui.js"), "simbologia_ui.js"));
+  }
+  const cartaAsset = writeAssetAndReport("carta.bundle.min.js", cartaParts.join(";\n"), reportRows);
+
+  // --------------------------------------------------------------------------
+  // 5B. Bundle de Simbología completo SOLO para respaldo legacy (dist/carta.html)
+  // --------------------------------------------------------------------------
+  const simbAllParts = [];
+  for (const sfAbs of archivosSimbologia) {
+    const relLabel = path.relative(ROOT, sfAbs);
+    simbAllParts.push(await minifyPlainJs(fs.readFileSync(sfAbs, "utf8"), relLabel));
+  }
+  simbAllParts.push('try{window.dispatchEvent(new CustomEvent("velo-simbologia-ready"));}catch(e){}');
+  const simbologiaAllAsset = writeAssetAndReport("simbologia.all.min.js", simbAllParts.join(";\n"), reportRows);
 
   // --------------------------------------------------------------------------
   // 6. Módulos livianos independientes para landings SEO
@@ -978,25 +1038,29 @@ async function main() {
     const lazyLoaderInline =
       '<script>' +
       'window.__VELO_STATIC_CARDS__=true;' +
+      'window.__VELO_HAS_EXTRA_BUNDLE__=true;' +
       'window.__VELO_CARD_BACK_URL__="' + cardBackAsset.path + '";' +
       '(function(){' +
-      'var url="' + grimorioAsset.path + '";' +
+      'var urls=["' + grimorioAsset.path + '","' + motoresExtraAsset.path + '"];' +
       'var p=null;' +
       'window.__veloGrimorioReady=false;' +
+      'function loadJs(u){return new Promise(function(res){var s=document.createElement("script");s.src=u;s.async=true;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});}' +
       'window.__veloEnsureGrimorio=function(){' +
         'if(window.__veloGrimorioReady)return Promise.resolve(true);' +
         'if(p)return p;' +
-        'p=new Promise(function(res){' +
-          'var s=document.createElement("script");' +
-          's.src=url;s.async=true;' +
-          's.onload=function(){window.__veloGrimorioReady=true;res(true);};' +
-          's.onerror=function(){res(false);};' +
-          'document.head.appendChild(s);' +
+        'p=Promise.all(urls.map(loadJs)).then(function(r){' +
+          'var ok=r.every(Boolean);' +
+          'if(ok){' +
+            'if(window.TAROT_DB&&typeof window.TAROT_DB.syncExtendedData==="function")window.TAROT_DB.syncExtendedData();' +
+            'window.__veloGrimorioReady=true;' +
+            'try{window.dispatchEvent(new CustomEvent("velo-grimorio-ready"));}catch(e){}' +
+          '}' +
+          'return ok;' +
         '});' +
         'return p;' +
       '};' +
       'function kick(){window.__veloEnsureGrimorio();}' +
-      'if(window.location.search.indexOf("modo=sino")!==-1){kick();}' +
+      'if(window.location.search.indexOf("modo=sino")!==-1||window.location.search.indexOf("modo=cruz-celta")!==-1||window.location.search.indexOf("modo=celta")!==-1||window.location.search.indexOf("modo=cruz")!==-1||window.location.search.indexOf("modo=tirada-en-cruz")!==-1||window.location.search.indexOf("modo=amor")!==-1||window.location.search.indexOf("modo=tarot-del-amor")!==-1||window.location.search.indexOf("modo=mazo-fisico")!==-1||window.location.search.indexOf("modo=fisico")!==-1){kick();}' +
       'else{' +
         '["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,kick,{once:true,passive:true});});' +
       '}' +
@@ -1035,15 +1099,17 @@ async function main() {
       /<script\s+src="https:\/\/cdn\.tailwindcss\.com"><\/script>/i,
       inlineCssBlock
     );
+    html = html.replace(/^[ \t]*<link[^>]*href="simbologia\.css[^"]*"[^>]*>[ \t]*\r?\n?/gim, "");
     html = makeGoogleFontsNonBlocking(html);
     html = addMetricFontFallback(html);
     html = html.replace(/^[ \t]*<script[^>]*unpkg\.com[^>]*><\/script>[ \t]*\r?\n?/gim, "");
     html = html.replace(
       /(\s*<style>)/i,
-      '\n  <script>window.__VELO_STATIC_CARDS__=true;</script>\n' +
+      '\n  <script>window.__VELO_STATIC_CARDS__=true;window.__VELO_CARD_BACK_URL__="' + cardBackAsset.path + '";</script>\n' +
       '  <script defer src="' + vendorAsset.path + '"></script>\n' +
       '  <script defer src="' + coreAsset.path + '"></script>\n' +
       '  <script defer src="' + grimorioAsset.path + '"></script>\n' +
+      '  <script defer src="' + simbologiaAllAsset.path + '"></script>\n' +
       '  <script defer src="' + cartaAsset.path + '"></script>\n$1'
     );
     html = html.replace(
@@ -1138,15 +1204,76 @@ async function main() {
     fs.writeFileSync(path.join(DIST, "privacidad.html"), html, "utf8");
   }
 
+  // 8F. cruz-celta.html (Landing SEO de La Cruz Celta de 10 Cartas)
+  if (fs.existsSync(path.join(ROOT, "cruz-celta.html"))) {
+    let html = readUtf8("cruz-celta.html");
+    html = html.replace(
+      /<script\s+src="https:\/\/cdn\.tailwindcss\.com"><\/script>/i,
+      inlineCssBlock
+    );
+    html = makeGoogleFontsNonBlocking(html);
+    html = addMetricFontFallback(html);
+    html = rewriteStaticCardLinks(html, slugById);
+    html = html.replace(/^\s*<script\s+src="concilio_tarotistas\.js[^"]*"[^>]*><\/script>\s*\r?\n?/gim, "");
+    html = html.replace(
+      /(<script>\s*\(function initCruzCeltaLanding)/i,
+      '<script src="' + concilioMiniAsset.path + '"></script>\n  $1'
+    );
+    fs.writeFileSync(path.join(DIST, "cruz-celta.html"), html, "utf8");
+  }
+
+  // 8G. tirada-en-cruz.html (Landing SEO de La Tirada en Cruz de 5 Cartas)
+  if (fs.existsSync(path.join(ROOT, "tirada-en-cruz.html"))) {
+    let html = readUtf8("tirada-en-cruz.html");
+    html = html.replace(
+      /<script\s+src="https:\/\/cdn\.tailwindcss\.com"><\/script>/i,
+      inlineCssBlock
+    );
+    html = makeGoogleFontsNonBlocking(html);
+    html = addMetricFontFallback(html);
+    html = rewriteStaticCardLinks(html, slugById);
+    html = html.replace(/^\s*<script\s+src="concilio_tarotistas\.js[^"]*"[^>]*><\/script>\s*\r?\n?/gim, "");
+    html = html.replace(
+      /(<script>\s*\(function initTiradaEnCruzLanding)/i,
+      '<script src="' + concilioMiniAsset.path + '"></script>\n  $1'
+    );
+    fs.writeFileSync(path.join(DIST, "tirada-en-cruz.html"), html, "utf8");
+  }
+
+  // 8H. tarot-del-amor.html (Landing SEO de Tarot del Amor • 6 Cartas)
+  if (fs.existsSync(path.join(ROOT, "tarot-del-amor.html"))) {
+    let html = readUtf8("tarot-del-amor.html");
+    html = html.replace(
+      /<script\s+src="https:\/\/cdn\.tailwindcss\.com"><\/script>/i,
+      inlineCssBlock
+    );
+    html = makeGoogleFontsNonBlocking(html);
+    html = addMetricFontFallback(html);
+    html = rewriteStaticCardLinks(html, slugById);
+    html = html.replace(/^\s*<script\s+src="concilio_tarotistas\.js[^"]*"[^>]*><\/script>\s*\r?\n?/gim, "");
+    html = html.replace(
+      /(<script>\s*\(function initTarotAmorLanding)/i,
+      '<script src="' + concilioMiniAsset.path + '"></script>\n  $1'
+    );
+    fs.writeFileSync(path.join(DIST, "tarot-del-amor.html"), html, "utf8");
+  }
+
   // --------------------------------------------------------------------------
   // 9. PASO 3 SEO: Generar las 78 páginas HTML estáticas en dist/cartas/<slug>.html
   // --------------------------------------------------------------------------
   let totalStaticBytes = 0;
+  let simbologiaCount = 0;
   for (const card of catalog.cards) {
     const neighbors = catalog.router.getNeighbors(card);
     const pair = catalog.concilio.getPairForCard(card.id);
+    const cardSimbologia = simbologiaMap[card.slug] || null;
+    if (cardSimbologia) simbologiaCount++;
+
+    const combosBlockHtml = generarBloqueCombinacionesParaCarta(card.id, card.name, allCombinations, localeCtx.config.combosDir, localeCtx.config.hubFile);
     const pageHtml = renderStaticCardHtml({
       card,
+      cardSimbologia,
+      combosBlockHtml,
       neighbors,
       author: pair.author,
       reviewer: pair.reviewer,
@@ -1162,16 +1289,57 @@ async function main() {
     totalStaticBytes += Buffer.byteLength(pageHtml, "utf8");
   }
 
+  if (simbologiaCount !== 78) {
+    throw new Error("Se esperaban 78 cartas con simbología inyectada, se encontraron: " + simbologiaCount);
+  }
+
   // --------------------------------------------------------------------------
-  // 10. Generar dist/sitemap.xml con las 82 URLs canónicas (4 principales + 78 arcanos)
+  // 9B. PASO 4 SEO: Generar Hub + 231 páginas estáticas en dist/combinaciones/
   // --------------------------------------------------------------------------
-  const sitemapXml = buildSitemapXml(catalog.cards);
+  let totalCombosBytes = 0;
+  const hubHtml = renderCombinationsHubHtml({
+    allCombos: allCombinations,
+    majors: localeCtx.dict.majors,
+    ui: localeCtx.dict.ui,
+    localeCfg: localeCtx.config,
+    localeConfigMap: combosEngine.LOCALE_CONFIG,
+    activeLocales: [activeLocale],
+    siteUrl: SITE_URL,
+    todayIso: TODAY_ISO,
+    googleFontsUrl: GOOGLE_FONTS_URL,
+    inlineCssBlock: combosInlineCssBlock
+  });
+  fs.writeFileSync(path.join(DIST, localeCtx.config.hubFile), hubHtml, "utf8");
+  totalCombosBytes += Buffer.byteLength(hubHtml, "utf8");
+
+  for (const combo of allCombinations) {
+    const related = combosEngine.getRelatedForCombo(combo, allCombinations, 6);
+    const comboHtml = renderCombinationPageHtml({
+      combo,
+      related,
+      ui: localeCtx.dict.ui,
+      localeCfg: localeCtx.config,
+      localeConfigMap: combosEngine.LOCALE_CONFIG,
+      activeLocales: [activeLocale],
+      siteUrl: SITE_URL,
+      todayIso: TODAY_ISO,
+      googleFontsUrl: GOOGLE_FONTS_URL,
+      inlineCssBlock: combosInlineCssBlock
+    });
+    fs.writeFileSync(path.join(DIST_COMBOS, combo.slug + ".html"), comboHtml, "utf8");
+    totalCombosBytes += Buffer.byteLength(comboHtml, "utf8");
+  }
+
+  // --------------------------------------------------------------------------
+  // 10. Generar dist/sitemap.xml con las 317 URLs canónicas (8 principales + 78 arcanos + 231 combinaciones)
+  // --------------------------------------------------------------------------
+  const sitemapXml = buildSitemapXml(catalog.cards, allCombinations);
   fs.writeFileSync(path.join(DIST, "sitemap.xml"), sitemapXml, "utf8");
 
   // --------------------------------------------------------------------------
   // 11. Auditoría automática post-build (5 principales + 78 cartas + sitemap)
   // --------------------------------------------------------------------------
-  const htmlPages = ["index.html", "carta.html", "tarot-si-o-no.html", "sobre-nosotros.html", "privacidad.html"];
+  const htmlPages = ["index.html", "carta.html", "tarot-si-o-no.html", "sobre-nosotros.html", "privacidad.html"].concat(fs.existsSync(path.join(DIST, "cruz-celta.html")) ? ["cruz-celta.html"] : []).concat(fs.existsSync(path.join(DIST, "tirada-en-cruz.html")) ? ["tirada-en-cruz.html"] : []).concat(fs.existsSync(path.join(DIST, "tarot-del-amor.html")) ? ["tarot-del-amor.html"] : []);
   for (const page of htmlPages) {
     const content = fs.readFileSync(path.join(DIST, page), "utf8");
     if (content.includes("@babel/standalone")) throw new Error(page + " aún contiene @babel/standalone");
@@ -1185,6 +1353,7 @@ async function main() {
     }
   }
 
+  if (!fs.existsSync(path.join(ASSETS, "motores_extra.bundle.min.js"))) throw new Error("Falta assets/motores_extra.bundle.min.js en dist/");
   const generatedCardFiles = fs.readdirSync(DIST_CARDS).filter((f) => f.endsWith(".html"));
   if (generatedCardFiles.length !== 78) {
     throw new Error("Se esperaban 78 páginas en dist/cartas/, se generaron: " + generatedCardFiles.length);
@@ -1193,18 +1362,48 @@ async function main() {
     const content = fs.readFileSync(path.join(DIST_CARDS, cf), "utf8");
     if (!content.includes("<h1")) throw new Error("dist/cartas/" + cf + " no tiene <h1>");
     if (!content.includes("application/ld+json")) throw new Error("dist/cartas/" + cf + " no tiene JSON-LD");
+    if (!content.includes('id="simbologia-ilustracion"')) throw new Error("dist/cartas/" + cf + " no tiene #simbologia-ilustracion");
     if (!content.includes('id="velo-tw-css"')) throw new Error("dist/cartas/" + cf + " no tiene CSS inline");
     if (content.includes("unpkg.com")) throw new Error("dist/cartas/" + cf + " aún contiene unpkg.com");
   }
+  const generatedComboFiles = fs.readdirSync(DIST_COMBOS).filter((f) => f.endsWith(".html"));
+  if (generatedComboFiles.length !== 231) {
+    throw new Error("Se esperaban 231 páginas en dist/combinaciones/, se generaron: " + generatedComboFiles.length);
+  }
+  for (const cbf of generatedComboFiles) {
+    const content = fs.readFileSync(path.join(DIST_COMBOS, cbf), "utf8");
+    if (!content.includes("<h1")) throw new Error("dist/combinaciones/" + cbf + " no tiene <h1>");
+    if (!content.includes("application/ld+json")) throw new Error("dist/combinaciones/" + cbf + " no tiene JSON-LD");
+    if (!content.includes('id="velo-combos-css"')) throw new Error("dist/combinaciones/" + cbf + " no tiene CSS inline");
+  }
+  if (!fs.existsSync(path.join(DIST, "combinaciones.html"))) {
+    throw new Error("Falta dist/combinaciones.html");
+  }
+
   const urlCount = (sitemapXml.match(/<url>/g) || []).length;
-  if (urlCount !== 82) {
-    throw new Error("sitemap.xml debería tener 82 URLs, tiene: " + urlCount);
+  if (urlCount !== 317) {
+    throw new Error("sitemap.xml debería tener 317 URLs, tiene: " + urlCount);
   }
 
   const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
-  console.log("\n✔ BUILD v8.4 COMPLETADO EN " + elapsed + " s (Vendor Local + LCP Pre-pintado + 78 Cartas SEO + Sitemap 82 URLs)\n");
+  // Auditar cobertura de las 78 láminas WebP en dist/img/cartas/
+  const distCardsImgDir = path.join(DIST, "img", "cartas");
+  const missingWebps = [];
+  for (const c of catalog.cards) {
+    if (!fs.existsSync(path.join(distCardsImgDir, c.slug + ".webp"))) {
+      missingWebps.push(c.slug + ".webp");
+    }
+  }
+  if (missingWebps.length > 0) {
+    console.warn("⚠ Faltan " + missingWebps.length + " láminas WebP en img/cartas/: " + missingWebps.slice(0, 8).join(", ") + (missingWebps.length > 8 ? "..." : ""));
+  } else {
+    console.log("✦ Láminas WebP verificadas en dist/img/cartas/: 78/78 + dorso.webp");
+  }
+
+  console.log("\n✔ BUILD v11.0 COMPLETADO EN " + elapsed + " s (78 Láminas WebP RWS + Enciclopedia Iconográfica + 0 SVG Legacy + Sitemap 317 URLs)\n");
   console.table(reportRows);
-  console.log("✦ Páginas SEO pre-renderizadas en dist/cartas/: " + generatedCardFiles.length + " (" + kb(totalStaticBytes) + " totales)");
+  console.log("✦ Páginas SEO pre-renderizadas en dist/cartas/: " + generatedCardFiles.length + " (" + kb(totalStaticBytes) + " totales, 78/78 con simbología RWS)");
+  console.log("✦ Combinaciones SEO pre-renderizadas en dist/combinaciones/: " + generatedComboFiles.length + " + Hub (" + kb(totalCombosBytes) + " totales, i18n-ready)");
   console.log("✦ dist/sitemap.xml actualizado automáticamente con " + urlCount + " URLs canónicas.\n");
 }
 

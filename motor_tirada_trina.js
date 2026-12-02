@@ -2,6 +2,7 @@
 // ARCHIVO: motor_tirada_trina.js
 // Motor Ritual OPTIMIZADO de la Tirada Trina ("El Hilo de las Tres Lunas")
 // GPU Sprite PNG • Cometas CSS • Sin backdrop-blur pesado • Cero Layout Shifts
+// + Botón nativo React "Simbología de la Carta" debajo de cada carta revelada
 // Compatible 100% con protocolo local file:/// (Sin bloqueo CORS de Babel y Scope Aislado)
 // ============================================================================
 
@@ -11,7 +12,7 @@ const Motion = window.Motion || {};
 const { motion, useSpring, useMotionValue } = Motion;
 
 const sound = window.sound;
-const ArtV1B = window.ArcanaDioramaArt;
+const TarotCardArt = window.TarotCardArt || window.ArcanaDioramaArt;
 const TAU = Math.PI * 2;
 const GOLDEN_ANGLE = 2.399963229728653;
 
@@ -25,6 +26,18 @@ function copyTextSafe(text) {
     return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
   }
   return Promise.resolve(false);
+}
+
+function getCardHref(cardOrId, isRev) {
+  if (typeof window !== "undefined" && window.TarotRouter && typeof window.TarotRouter.getCardUrl === "function") {
+    return window.TarotRouter.getCardUrl(cardOrId, { isReversed: Boolean(isRev) });
+  }
+  const id = typeof cardOrId === "object" && cardOrId !== null ? cardOrId.id : cardOrId;
+  return "carta.html?arcano=" + encodeURIComponent(id) + (isRev ? "&modo=sombra" : "");
+}
+
+function getCardSimbologiaHref(cardOrId, isRev) {
+  return getCardHref(cardOrId, Boolean(isRev)) + "#simbologia-ilustracion";
 }
 
 // --- Inyección única de keyframes GPU para el Hilo de Oro Astral (Cero loops JS) ---
@@ -96,24 +109,12 @@ const CopyIcon = ({ className = "w-4 h-4" }) => (
   </svg>
 );
 
-// --- Dorso GPU: usa directamente el PNG pre-horneado de tarot_diorama_renderer.js ---
-const FallbackCardBack = memo(function FallbackCardBack({ quality = "HIGH" }) {
-  const BakedSprite = window.CardBackSprite;
-  if (BakedSprite) {
-    return (
-      <div className="relative w-full h-full select-none rounded-[10px] shadow-[0_12px_28px_rgba(0,0,0,0.8)]">
-        <BakedSprite quality={quality} />
-      </div>
-    );
-  }
+// --- Dorso WebP: usa img/cartas/dorso.webp desde tarot_diorama_renderer.js ---
+const FallbackCardBack = memo(function FallbackCardBack() {
+  const BackImg = window.CardBackSprite;
   return (
     <div className="relative w-full h-full select-none rounded-[10px] shadow-[0_12px_28px_rgba(0,0,0,0.8)]">
-      <svg viewBox="0 0 512 768" className="w-full h-full">
-        <rect x="16" y="16" width="480" height="736" rx="28" fill="#17111f" stroke="#d4af37" strokeWidth="6" />
-        <rect x="34" y="34" width="444" height="700" rx="18" fill="#21112f" stroke="#ffd96a" strokeOpacity="0.65" strokeWidth="2" />
-        <ellipse cx="256" cy="384" rx="118" ry="214" fill="none" stroke="#d4af37" strokeOpacity="0.55" strokeWidth="2" />
-        <circle cx="256" cy="374" r="56" fill="#281431" stroke="#ffd85e" strokeWidth="3" />
-      </svg>
+      {BackImg && <BackImg />}
     </div>
   );
 });
@@ -211,11 +212,14 @@ const TrinaShuffleDeck = memo(function TrinaShuffleDeck({
   isMobile,
   isDesktop,
   isWideDesktop,
+  boostMs = 0,
   CardBackComponent
 }) {
   const CardBack = CardBackComponent || FallbackCardBack;
   const total = shuffleCards.length || 12;
   const isUltra = quality === "ULTRA";
+  const isBoosted = boostMs > 0;
+  const boostSec = isBoosted ? Math.max(0.28, (boostMs - 90) / 1000) : 0;
 
   const cardSizeClass = "absolute w-28 h-44 sm:w-36 sm:h-56 lg:w-[180px] lg:h-[276px] xl:w-[208px] xl:h-[320px]";
 
@@ -229,8 +233,12 @@ const TrinaShuffleDeck = memo(function TrinaShuffleDeck({
         {/* Halo central suave en radial-gradient puro (0 filter blur) */}
         <motion.div
           initial={{ opacity: 0, scale: 0.55 }}
-          animate={{ opacity: [0, 0.72, 0.38, 0.85, 0], scale: [0.55, 1.15, 0.92, 1.28, 0.7] }}
-          transition={{ duration: 2.35, ease: "easeInOut" }}
+          animate={
+            isBoosted
+              ? { opacity: [null, 0.85, 0], scale: [null, 1.25, 0.7] }
+              : { opacity: [0, 0.72, 0.38, 0.85, 0], scale: [0.55, 1.15, 0.92, 1.28, 0.7] }
+          }
+          transition={{ duration: isBoosted ? boostSec : 2.35, ease: "easeInOut" }}
           className="absolute w-56 h-56 lg:w-80 lg:h-80 rounded-full pointer-events-none"
           style={{
             background: "radial-gradient(circle, rgba(192,132,252,0.42) 0%, rgba(251,191,36,0.2) 42%, rgba(168,85,247,0.06) 66%, transparent 78%)",
@@ -244,41 +252,67 @@ const TrinaShuffleDeck = memo(function TrinaShuffleDeck({
           const normPos = (pairIndex / Math.max(1, total / 2 - 1)) * 2 - 1;
           const helixAngle = (i / total) * TAU * 1.5;
 
+          const normalHelixAnim = {
+            x: [
+              0,
+              side * splitX,
+              side * Math.cos(helixAngle) * (splitX * 0.72),
+              side * 16,
+              0
+            ],
+            y: [
+              -i * 1.2,
+              normPos * (waveY * 0.45) - 10,
+              Math.sin(helixAngle) * waveY - 14,
+              -pairIndex * (isDesktop ? 4.2 : 3) - 18,
+              -i * (isDesktop ? 1.5 : 1.1)
+            ],
+            rotateZ: [
+              0,
+              side * -14,
+              side * 22 * Math.sin(helixAngle),
+              side * 6,
+              0
+            ],
+            rotateY: isUltra ? [0, side * 28, side * -38, side * 12, 0] : [0, side * 14, side * -18, 0, 0],
+            scale: [1, 0.96, 1.06, 1.02, 1]
+          };
+
+          const fastHelixAnim = boostSec >= 0.48
+            ? {
+              x: [null, -side * (splitX * 0.28), 0],
+              y: [null, -pairIndex * 3 - 14, -i * (isDesktop ? 1.5 : 1.1)],
+              rotateZ: [null, side * 12, 0],
+              rotateY: [null, 0],
+              scale: [null, 1.05, 1]
+            }
+            : {
+              x: 0,
+              y: -i * (isDesktop ? 1.5 : 1.1),
+              rotateZ: 0,
+              rotateY: 0,
+              scale: 1
+            };
+
           return (
             <motion.div
               key={card.id + "-helix-" + i}
               initial={{ x: 0, y: -i * 1.2, rotateZ: 0, rotateY: 0, scale: 1 }}
-              animate={{
-                x: [
-                  0,
-                  side * splitX,
-                  side * Math.cos(helixAngle) * (splitX * 0.72),
-                  side * 16,
-                  0
-                ],
-                y: [
-                  -i * 1.2,
-                  normPos * (waveY * 0.45) - 10,
-                  Math.sin(helixAngle) * waveY - 14,
-                  -pairIndex * (isDesktop ? 4.2 : 3) - 18,
-                  -i * (isDesktop ? 1.5 : 1.1)
-                ],
-                rotateZ: [
-                  0,
-                  side * -14,
-                  side * 22 * Math.sin(helixAngle),
-                  side * 6,
-                  0
-                ],
-                rotateY: isUltra ? [0, side * 28, side * -38, side * 12, 0] : [0, side * 14, side * -18, 0, 0],
-                scale: [1, 0.96, 1.06, 1.02, 1]
-              }}
-              transition={{
-                duration: 2.25,
-                times: [0, 0.24, 0.56, 0.82, 1],
-                ease: "easeInOut",
-                delay: pairIndex * 0.032 + (side === 1 ? 0.015 : 0)
-              }}
+              animate={isBoosted ? fastHelixAnim : normalHelixAnim}
+              transition={
+                isBoosted
+                  ? {
+                    duration: boostSec,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: Math.min(0.08, pairIndex * 0.009)
+                  }
+                  : {
+                    duration: 2.25,
+                    times: [0, 0.24, 0.56, 0.82, 1],
+                    ease: "easeInOut",
+                    delay: pairIndex * 0.032 + (side === 1 ? 0.015 : 0)
+                  }
+              }
               style={{ zIndex: 10 + i, willChange: "transform" }}
               className={cardSizeClass}
             >
@@ -299,8 +333,12 @@ const TrinaShuffleDeck = memo(function TrinaShuffleDeck({
       {/* Núcleo de Singularidad Áurea */}
       <motion.div
         initial={{ opacity: 0, scale: 0.25, rotate: 0 }}
-        animate={{ opacity: [0, 0.85, 1, 0.4, 0], scale: [0.25, 1.25, 0.65, 1.5, 0.3], rotate: [0, 180, 360] }}
-        transition={{ duration: 2.4, ease: "easeInOut" }}
+        animate={
+          isBoosted
+            ? { opacity: [null, 0.9, 0], scale: [null, 1.35, 0.3], rotate: [null, 360] }
+            : { opacity: [0, 0.85, 1, 0.4, 0], scale: [0.25, 1.25, 0.65, 1.5, 0.3], rotate: [0, 180, 360] }
+        }
+        transition={{ duration: isBoosted ? boostSec : 2.4, ease: "easeInOut" }}
         className="absolute w-52 h-52 lg:w-76 lg:h-76 rounded-full pointer-events-none border border-amber-300/35"
         style={{
           background: "radial-gradient(circle, rgba(254,240,138,0.62) 0%, rgba(245,158,11,0.26) 38%, rgba(168,85,247,0.14) 65%, transparent 78%)",
@@ -318,29 +356,55 @@ const TrinaShuffleDeck = memo(function TrinaShuffleDeck({
         const x2 = Math.cos(theta2) * (maxRadius * 0.42) * rFactor;
         const y2 = Math.sin(theta2) * (maxRadiusY * 0.42) * rFactor;
 
+        const normalVortexAnim = {
+          x: [0, x1, x2, Math.cos(theta2 + 1.4) * 18, 0],
+          y: [0, y1, y2, Math.sin(theta2 + 1.4) * 12 - 14, -i * (isDesktop ? 1.5 : 1.1)],
+          rotateZ: [
+            0,
+            (theta1 * 180) / Math.PI + 90,
+            (theta2 * 180) / Math.PI + 270,
+            (i - total / 2) * 4,
+            0
+          ],
+          rotateY: isUltra ? [0, 32, -26, 180, 0] : [0, 18, -14, 0, 0],
+          scale: [0.95, 0.84, 0.72, 1.09, 1]
+        };
+
+        const fastVortexAnim = boostSec >= 0.48
+          ? {
+            x: [null, Math.cos(theta2 + 1.1) * 38, 0],
+            y: [null, Math.sin(theta2 + 1.1) * 24 - 12, -i * (isDesktop ? 1.5 : 1.1)],
+            rotateZ: [null, (i - total / 2) * 8, 0],
+            rotateY: [null, 0],
+            scale: [null, 1.07, 1]
+          }
+          : {
+            x: 0,
+            y: -i * (isDesktop ? 1.5 : 1.1),
+            rotateZ: 0,
+            rotateY: 0,
+            scale: 1
+          };
+
         return (
           <motion.div
             key={card.id + "-vortex-" + i}
             initial={{ x: 0, y: 0, rotateZ: 0, scale: 0.92 }}
-            animate={{
-              x: [0, x1, x2, Math.cos(theta2 + 1.4) * 18, 0],
-              y: [0, y1, y2, Math.sin(theta2 + 1.4) * 12 - 14, -i * (isDesktop ? 1.5 : 1.1)],
-              rotateZ: [
-                0,
-                (theta1 * 180) / Math.PI + 90,
-                (theta2 * 180) / Math.PI + 270,
-                (i - total / 2) * 4,
-                0
-              ],
-              rotateY: isUltra ? [0, 32, -26, 180, 0] : [0, 18, -14, 0, 0],
-              scale: [0.95, 0.84, 0.72, 1.09, 1]
-            }}
-            transition={{
-              duration: 2.3,
-              times: [0, 0.28, 0.62, 0.86, 1],
-              ease: [0.22, 1, 0.36, 1],
-              delay: i * 0.018
-            }}
+            animate={isBoosted ? fastVortexAnim : normalVortexAnim}
+            transition={
+              isBoosted
+                ? {
+                  duration: boostSec,
+                  ease: [0.22, 1, 0.36, 1],
+                  delay: Math.min(0.08, i * 0.006)
+                }
+                : {
+                  duration: 2.3,
+                  times: [0, 0.28, 0.62, 0.86, 1],
+                  ease: [0.22, 1, 0.36, 1],
+                  delay: i * 0.018
+                }
+            }
             style={{ zIndex: 10 + i, willChange: "transform" }}
             className={cardSizeClass}
           >
@@ -393,8 +457,8 @@ const TrinaAltarTray = memo(function TrinaAltarTray({ pickedCards, currentAct, p
               (isSealed
                 ? "bg-gradient-to-r from-[#261606] via-[#1b0f2d] to-[#261606] border-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.38)]"
                 : isCurrent
-                ? "bg-[#160b2a] border-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.24)]"
-                : "bg-[#080410] border-white/15 opacity-75")
+                  ? "bg-[#160b2a] border-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.24)]"
+                  : "bg-[#080410] border-white/15 opacity-75")
             }
           >
             <div
@@ -403,8 +467,8 @@ const TrinaAltarTray = memo(function TrinaAltarTray({ pickedCards, currentAct, p
                 (isSealed
                   ? "bg-gradient-to-b from-amber-400 via-amber-600 to-purple-900 border-amber-100 text-black"
                   : isCurrent
-                  ? "bg-amber-500/15 border-amber-400/80 border-dashed text-amber-300"
-                  : "bg-white/[0.03] border-white/20 border-dashed text-white/30")
+                    ? "bg-amber-500/15 border-amber-400/80 border-dashed text-amber-300"
+                    : "bg-white/[0.03] border-white/20 border-dashed text-white/30")
               }
             >
               {isSealed ? (
@@ -492,7 +556,7 @@ const TrinaDiorama25D = memo(function TrinaDiorama25D({
           willChange: isVisible ? "transform" : "auto"
         }}
         className={
-          "relative w-[228px] h-[362px] sm:w-[258px] sm:h-[410px] lg:w-[282px] lg:h-[448px] rounded-2xl bg-[#07050a] border-2 cursor-grab active:cursor-grabbing transition-colors duration-500 " +
+          "relative w-[216px] h-[376px] sm:w-[244px] sm:h-[424px] lg:w-[266px] lg:h-[464px] rounded-2xl bg-[#07050a] border-2 cursor-grab active:cursor-grabbing transition-colors duration-500 " +
           (isRev ? "border-purple-400" : "border-[#d4af37]")
         }
       >
@@ -504,14 +568,8 @@ const TrinaDiorama25D = memo(function TrinaDiorama25D({
             transition: "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)"
           }}
         >
-          <div className="absolute inset-1 rounded-xl overflow-hidden" style={{ transform: "translateZ(-32px)" }}>
-            <ArtV1B card={card} layer="background" quality={quality} paused={!isVisible} />
-          </div>
-          <div className="absolute inset-0 pointer-events-none" style={{ transform: "translateZ(10px)" }}>
-            <ArtV1B card={card} layer="midground" quality={quality} />
-          </div>
-          <div className="absolute inset-0 pointer-events-none" style={{ transform: "translateZ(30px)", opacity: activeNode ? 0.85 : 1, transition: "opacity 0.25s" }}>
-            <ArtV1B card={card} layer="character" quality={quality} />
+          <div className="absolute inset-1 rounded-xl overflow-hidden pointer-events-none" style={{ transform: "translateZ(12px)", opacity: activeNode ? 0.88 : 1, transition: "opacity 0.25s" }}>
+            {TarotCardArt && <TarotCardArt card={card} />}
           </div>
 
           <div className="absolute inset-0" style={{ transform: "translateZ(46px)" }}>
@@ -559,9 +617,6 @@ const TrinaDiorama25D = memo(function TrinaDiorama25D({
             })}
           </div>
 
-          <div className="absolute inset-0 pointer-events-none" style={{ transform: "translateZ(56px)" }}>
-            <ArtV1B card={card} layer="frame" quality={quality} />
-          </div>
         </div>
 
         {/* Brillo especular GPU por transform (0 repaint) */}
@@ -596,6 +651,17 @@ const TrinaDiorama25D = memo(function TrinaDiorama25D({
           <span>{isRev ? "✦ Transmutar en Luz" : "☽ Ver en Sombra"}</span>
         </button>
       )}
+
+      <a
+        href={getCardSimbologiaHref(card, isRev)}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+        className="btn-simbologia-lamina inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#d4af37]/75 bg-gradient-to-r from-[#121c38] via-[#1c2b54] to-[#121c38] text-amber-100 hover:text-white hover:border-amber-300 hover:scale-105 text-xs font-semibold uppercase tracking-[0.08em] shadow-[0_6px_18px_rgba(212,175,55,0.22)] transition-all duration-200 cursor-pointer no-underline"
+      >
+        <EyeIcon className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
+        <span>Simbología de la Carta</span>
+      </a>
     </div>
   );
 });
@@ -820,7 +886,7 @@ const TrinaCardStation = memo(function TrinaCardStation({
         </div>
 
         <a
-          href={(window.TarotRouter && window.TarotRouter.getCardUrl) ? window.TarotRouter.getCardUrl(card, { isReversed: isRev }) : ("carta.html?arcano=" + card.id + (isRev ? "&modo=sombra" : ""))}
+          href={getCardHref(card, isRev)}
           style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
           className="px-3.5 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/55 text-purple-200 text-xs sm:text-sm uppercase tracking-wider transition-colors"
         >
@@ -1193,187 +1259,187 @@ const TrinaVerticalReveal = memo(function TrinaVerticalReveal({
         style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
       >
 
-      {/* Cabecera Ceremonial de Apertura */}
-      <header className="max-w-4xl mx-auto text-center mb-8 space-y-3">
-        <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="inline-block px-4 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-xs sm:text-[13px] uppercase tracking-[0.12em] text-amber-300 font-bold">
-          ✦ {verdict.arcBadge} • {verdict.elementBalance.label}
-        </span>
-        <h2 style={{ fontFamily: "'Cinzel', Georgia, serif" }} className="text-2xl sm:text-3xl md:text-4xl text-amber-200 font-bold">
-          {verdict.arcTitle}
-        </h2>
-        <p className="text-sm sm:text-base lg:text-lg text-purple-100/95 italic">
-          Descendé siguiendo el Hilo de Oro Astral para recorrer tu Pasado, tu Presente y tu Futuro como una sola crónica.
-        </p>
-      </header>
-
-      <TrinaCardStation
-        stationId="trina-past"
-        stationIndex={0}
-        card={pastCard}
-        posData={synthesis.positions.past}
-        quality={quality}
-        scrollRootRef={scrollContainerRef}
-        onTogglePolarity={function () { onToggleCardPolarity && onToggleCardPolarity(0); }}
-        onSealBurst={onSealBurst}
-      />
-
-      <AstralThreadBridge
-        bridge={synthesis.bridges.pastToPresent}
-        targetId="trina-present"
-        onJumpTo={scrollToElement}
-      />
-
-      <TrinaCardStation
-        stationId="trina-present"
-        stationIndex={1}
-        card={presentCard}
-        posData={synthesis.positions.present}
-        quality={quality}
-        scrollRootRef={scrollContainerRef}
-        onTogglePolarity={function () { onToggleCardPolarity && onToggleCardPolarity(1); }}
-        onSealBurst={onSealBurst}
-      />
-
-      <AstralThreadBridge
-        bridge={synthesis.bridges.presentToFuture}
-        targetId="trina-future"
-        onJumpTo={scrollToElement}
-      />
-
-      <TrinaCardStation
-        stationId="trina-future"
-        stationIndex={2}
-        card={futureCard}
-        posData={synthesis.positions.future}
-        quality={quality}
-        scrollRootRef={scrollContainerRef}
-        onTogglePolarity={function () { onToggleCardPolarity && onToggleCardPolarity(2); }}
-        onSealBurst={onSealBurst}
-      />
-
-      {/* Hilo final convergente (CSS GPU puro) */}
-      <div className="flex flex-col items-center py-2">
-        <div className="relative w-12 h-16 flex items-center justify-center pointer-events-none overflow-hidden">
-          <svg viewBox="0 0 40 70" className="w-full h-full">
-            <line x1="20" y1="0" x2="20" y2="70" stroke="#fde047" strokeWidth="2.5" strokeDasharray="3 4" opacity="0.9" />
-          </svg>
-          <span
-            aria-hidden
-            className="trina-comet absolute top-0 left-1/2 -ml-1.5 w-3 h-3 rounded-full bg-[#fde047] shadow-[0_0_10px_#fde047]"
-          />
-        </div>
-      </div>
-
-      {/* SELLO DE SÍNTESIS FINAL: VEREDICTO DE LA TRÍADA */}
-      <motion.section
-        id="trina-verdict"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.18 }}
-        transition={{ duration: 0.5 }}
-        style={{ contain: "layout style paint" }}
-        className="relative scroll-mt-4 sm:scroll-mt-6 max-w-6xl mx-auto rounded-3xl bg-gradient-to-b from-[#170c2c] via-[#0c0618] to-[#06030c] border-2 border-[#d4af37] p-5 sm:p-8 lg:p-10 text-center shadow-[0_0_55px_rgba(212,175,55,0.2)] space-y-6"
-      >
-        <div className="space-y-2">
-          <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-sm uppercase tracking-[0.08em] text-amber-400 font-bold block">
-            ✦ Sello de Síntesis • Veredicto de la Tríada ✦
+        {/* Cabecera Ceremonial de Apertura */}
+        <header className="max-w-4xl mx-auto text-center mb-8 space-y-3">
+          <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="inline-block px-4 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-xs sm:text-[13px] uppercase tracking-[0.12em] text-amber-300 font-bold">
+            ✦ {verdict.arcBadge} • {verdict.elementBalance.label}
           </span>
-          <h3 style={{ fontFamily: "'Cinzel', Georgia, serif" }} className="text-2xl sm:text-3xl md:text-4xl text-amber-200 font-bold">
+          <h2 style={{ fontFamily: "'Cinzel', Georgia, serif" }} className="text-2xl sm:text-3xl md:text-4xl text-amber-200 font-bold">
             {verdict.arcTitle}
-          </h3>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 sm:gap-4 max-w-2xl mx-auto py-2">
-          {triadArr.map(function (item, idx) {
-            return (
-              <React.Fragment key={item.id + "-mini"}>
-                <button
-                  type="button"
-                  onClick={function () { scrollToElement(item.id); }}
-                  className="flex flex-col items-center gap-1 group cursor-pointer"
-                >
-                  <span
-                    className={
-                      "w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 flex items-center justify-center transition-transform group-hover:scale-110 " +
-                      (item.card.isReversed
-                        ? "bg-purple-950/90 border-purple-300 text-purple-200 shadow-[0_0_16px_rgba(192,132,252,0.45)]"
-                        : "bg-amber-400/20 border-amber-300 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.42)]")
-                    }
-                  >
-                    {item.card.isReversed ? <MoonIcon className="w-5 h-5" /> : <SunIcon className="w-5 h-5" />}
-                  </span>
-                  <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-[13px] text-amber-300 font-bold">
-                    {item.card.name}
-                  </span>
-                  <span className="text-xs uppercase tracking-wider text-purple-100/90">
-                    {item.pos.label}
-                  </span>
-                </button>
-                {idx < 2 && (
-                  <div className="flex-1 h-[2px] max-w-[90px] bg-gradient-to-r from-amber-300/60 via-purple-300/70 to-amber-300/60 -mt-5" />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
-
-        <blockquote className="max-w-4xl mx-auto p-6 sm:p-7 rounded-2xl bg-black/45 border border-amber-400/45 text-lg sm:text-xl md:text-2xl italic text-amber-100 leading-relaxed shadow-inner">
-          “{verdict.narrativeSynthesis}”
-        </blockquote>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-          <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-amber-400/25 space-y-1.5">
-            <h4 style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-              ✦ Dinámica del Arco ({verdict.arcBadge})
-            </h4>
-            <p className="text-[15px] sm:text-base text-amber-50/95 leading-relaxed">{verdict.arcTone}</p>
-          </div>
-          <div className="p-4 sm:p-5 rounded-2xl bg-purple-950/30 border border-purple-400/30 space-y-1.5">
-            <h4 style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-widest text-purple-300 font-bold">
-              ✦ Alquimia Elemental ({verdict.elementBalance.label})
-            </h4>
-            <p className="text-[15px] sm:text-base text-amber-50/95 leading-relaxed">{verdict.elementBalance.description}</p>
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/15 border border-amber-400/45">
-          <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-[0.12em] text-amber-300 font-bold block mb-1">
-            ✦ Sentencia de Cierre de Sibilia
-          </span>
-          <p className="text-base sm:text-lg lg:text-xl text-amber-100 font-semibold italic">
-            “{verdict.closingAdvice}”
+          </h2>
+          <p className="text-sm sm:text-base lg:text-lg text-purple-100/95 italic">
+            Descendé siguiendo el Hilo de Oro Astral para recorrer tu Pasado, tu Presente y tu Futuro como una sola crónica.
           </p>
+        </header>
+
+        <TrinaCardStation
+          stationId="trina-past"
+          stationIndex={0}
+          card={pastCard}
+          posData={synthesis.positions.past}
+          quality={quality}
+          scrollRootRef={scrollContainerRef}
+          onTogglePolarity={function () { onToggleCardPolarity && onToggleCardPolarity(0); }}
+          onSealBurst={onSealBurst}
+        />
+
+        <AstralThreadBridge
+          bridge={synthesis.bridges.pastToPresent}
+          targetId="trina-present"
+          onJumpTo={scrollToElement}
+        />
+
+        <TrinaCardStation
+          stationId="trina-present"
+          stationIndex={1}
+          card={presentCard}
+          posData={synthesis.positions.present}
+          quality={quality}
+          scrollRootRef={scrollContainerRef}
+          onTogglePolarity={function () { onToggleCardPolarity && onToggleCardPolarity(1); }}
+          onSealBurst={onSealBurst}
+        />
+
+        <AstralThreadBridge
+          bridge={synthesis.bridges.presentToFuture}
+          targetId="trina-future"
+          onJumpTo={scrollToElement}
+        />
+
+        <TrinaCardStation
+          stationId="trina-future"
+          stationIndex={2}
+          card={futureCard}
+          posData={synthesis.positions.future}
+          quality={quality}
+          scrollRootRef={scrollContainerRef}
+          onTogglePolarity={function () { onToggleCardPolarity && onToggleCardPolarity(2); }}
+          onSealBurst={onSealBurst}
+        />
+
+        {/* Hilo final convergente (CSS GPU puro) */}
+        <div className="flex flex-col items-center py-2">
+          <div className="relative w-12 h-16 flex items-center justify-center pointer-events-none overflow-hidden">
+            <svg viewBox="0 0 40 70" className="w-full h-full">
+              <line x1="20" y1="0" x2="20" y2="70" stroke="#fde047" strokeWidth="2.5" strokeDasharray="3 4" opacity="0.9" />
+            </svg>
+            <span
+              aria-hidden
+              className="trina-comet absolute top-0 left-1/2 -ml-1.5 w-3 h-3 rounded-full bg-[#fde047] shadow-[0_0_10px_#fde047]"
+            />
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleCopyChronicle}
-            style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
-            className={
-              "inline-flex items-center gap-2 px-5 py-3 rounded-full text-xs uppercase tracking-[0.08em] font-bold border transition-colors cursor-pointer " +
-              (copiedSummary
-                ? "bg-emerald-500/25 border-emerald-400 text-emerald-200"
-                : "bg-[#140a24] border-amber-400/60 text-amber-200 hover:bg-amber-500/20")
-            }
-          >
-            {copiedSummary ? (
-              <React.Fragment><CheckCircleIcon className="w-4 h-4" /> Crónica Copiada</React.Fragment>
-            ) : (
-              <React.Fragment><CopyIcon className="w-4 h-4" /> Copiar Crónica Completa</React.Fragment>
-            )}
-          </button>
+        {/* SELLO DE SÍNTESIS FINAL: VEREDICTO DE LA TRÍADA */}
+        <motion.section
+          id="trina-verdict"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.18 }}
+          transition={{ duration: 0.5 }}
+          style={{ contain: "layout style paint" }}
+          className="relative scroll-mt-4 sm:scroll-mt-6 max-w-6xl mx-auto rounded-3xl bg-gradient-to-b from-[#170c2c] via-[#0c0618] to-[#06030c] border-2 border-[#d4af37] p-5 sm:p-8 lg:p-10 text-center shadow-[0_0_55px_rgba(212,175,55,0.2)] space-y-6"
+        >
+          <div className="space-y-2">
+            <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-sm uppercase tracking-[0.08em] text-amber-400 font-bold block">
+              ✦ Sello de Síntesis • Veredicto de la Tríada ✦
+            </span>
+            <h3 style={{ fontFamily: "'Cinzel', Georgia, serif" }} className="text-2xl sm:text-3xl md:text-4xl text-amber-200 font-bold">
+              {verdict.arcTitle}
+            </h3>
+          </div>
 
-          <button
-            type="button"
-            onClick={onReset}
-            style={{ fontFamily: "'Cinzel', Georgia, serif" }}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#2c1b08] via-[#d4af37] to-[#2c1b08] text-[#07050a] font-black text-xs sm:text-sm uppercase tracking-[0.08em] border-2 border-amber-200 shadow-[0_0_25px_rgba(212,175,55,0.45)] hover:scale-105 transition-transform cursor-pointer"
-          >
-            <RotateCcwIcon className="w-4 h-4" /> Consultar Otra Vez
-          </button>
-        </div>
-      </motion.section>
+          <div className="flex items-center justify-center gap-2 sm:gap-4 max-w-2xl mx-auto py-2">
+            {triadArr.map(function (item, idx) {
+              return (
+                <React.Fragment key={item.id + "-mini"}>
+                  <button
+                    type="button"
+                    onClick={function () { scrollToElement(item.id); }}
+                    className="flex flex-col items-center gap-1 group cursor-pointer"
+                  >
+                    <span
+                      className={
+                        "w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 flex items-center justify-center transition-transform group-hover:scale-110 " +
+                        (item.card.isReversed
+                          ? "bg-purple-950/90 border-purple-300 text-purple-200 shadow-[0_0_16px_rgba(192,132,252,0.45)]"
+                          : "bg-amber-400/20 border-amber-300 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.42)]")
+                      }
+                    >
+                      {item.card.isReversed ? <MoonIcon className="w-5 h-5" /> : <SunIcon className="w-5 h-5" />}
+                    </span>
+                    <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-[13px] text-amber-300 font-bold">
+                      {item.card.name}
+                    </span>
+                    <span className="text-xs uppercase tracking-wider text-purple-100/90">
+                      {item.pos.label}
+                    </span>
+                  </button>
+                  {idx < 2 && (
+                    <div className="flex-1 h-[2px] max-w-[90px] bg-gradient-to-r from-amber-300/60 via-purple-300/70 to-amber-300/60 -mt-5" />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          <blockquote className="max-w-4xl mx-auto p-6 sm:p-7 rounded-2xl bg-black/45 border border-amber-400/45 text-lg sm:text-xl md:text-2xl italic text-amber-100 leading-relaxed shadow-inner">
+            “{verdict.narrativeSynthesis}”
+          </blockquote>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+            <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-amber-400/25 space-y-1.5">
+              <h4 style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-widest text-amber-300 font-bold">
+                ✦ Dinámica del Arco ({verdict.arcBadge})
+              </h4>
+              <p className="text-[15px] sm:text-base text-amber-50/95 leading-relaxed">{verdict.arcTone}</p>
+            </div>
+            <div className="p-4 sm:p-5 rounded-2xl bg-purple-950/30 border border-purple-400/30 space-y-1.5">
+              <h4 style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-widest text-purple-300 font-bold">
+                ✦ Alquimia Elemental ({verdict.elementBalance.label})
+              </h4>
+              <p className="text-[15px] sm:text-base text-amber-50/95 leading-relaxed">{verdict.elementBalance.description}</p>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/15 border border-amber-400/45">
+            <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-[0.12em] text-amber-300 font-bold block mb-1">
+              ✦ Sentencia de Cierre de Sibilia
+            </span>
+            <p className="text-base sm:text-lg lg:text-xl text-amber-100 font-semibold italic">
+              “{verdict.closingAdvice}”
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={handleCopyChronicle}
+              style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+              className={
+                "inline-flex items-center gap-2 px-5 py-3 rounded-full text-xs uppercase tracking-[0.08em] font-bold border transition-colors cursor-pointer " +
+                (copiedSummary
+                  ? "bg-emerald-500/25 border-emerald-400 text-emerald-200"
+                  : "bg-[#140a24] border-amber-400/60 text-amber-200 hover:bg-amber-500/20")
+              }
+            >
+              {copiedSummary ? (
+                <React.Fragment><CheckCircleIcon className="w-4 h-4" /> Crónica Copiada</React.Fragment>
+              ) : (
+                <React.Fragment><CopyIcon className="w-4 h-4" /> Copiar Crónica Completa</React.Fragment>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onReset}
+              style={{ fontFamily: "'Cinzel', Georgia, serif" }}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#2c1b08] via-[#d4af37] to-[#2c1b08] text-[#07050a] font-black text-xs sm:text-sm uppercase tracking-[0.08em] border-2 border-amber-200 shadow-[0_0_25px_rgba(212,175,55,0.45)] hover:scale-105 transition-transform cursor-pointer"
+            >
+              <RotateCcwIcon className="w-4 h-4" /> Consultar Otra Vez
+            </button>
+          </div>
+        </motion.section>
       </div>
     </motion.div>
   );
@@ -1394,7 +1460,7 @@ window.TrinaSpreadEngine = {
     const wrapped = "(function() {\n" + MOTOR_TIRADA_TRINA_SOURCE + "\n})();";
     const compiled = Babel.transform(wrapped, { presets: [["react", { runtime: "classic" }]] }).code;
     (0, eval)(compiled);
-    console.log("%c✦ Motor de Tirada Trina (Modo GPU 60 FPS) compilado y activo.", "color: #c084fc; font-weight: bold;");
+    console.log("%c✦ Motor de Tirada Trina (Modo GPU 60 FPS + Simbología RWS) compilado y activo.", "color: #c084fc; font-weight: bold;");
   } else {
     console.error("Babel no está cargado antes de motor_tirada_trina.js");
   }

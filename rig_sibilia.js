@@ -1,7 +1,7 @@
 // ============================================================================
-// ARCHIVO: rig_sibilia.js
+// ARCHIVO: rig_sibilia.js (v2 • Rostro Nítido sin Resplandor + GPU 60 FPS)
 // Rig Interactivo 3D OPTIMIZADO del Avatar del Oráculo (Sibilia del Velo)
-// Hibernación real en REVEAL • Keyframes GPU • Cero feDropShadow/feGaussianBlur
+// Hibernación real en REVEAL • Keyframes GPU • Cero brillo velado sobre el rostro
 // Compatible con protocolo local file:/// (Sin bloqueo CORS de Babel y Scope Aislado)
 // ============================================================================
 
@@ -253,11 +253,8 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
   const headRotateY = useTransform(gazeX, (v) => v * 13 * gain);
   const headRotateX = useTransform(gazeY, (v) => -v * 8.5 * gain);
 
-  // Brillo especular por transform puro (CERO repintado de radial-gradient al mover el mouse)
   const maskShadowX = useTransform(gazeX, (v) => -v * 5);
   const maskShadowY = useTransform(gazeY, (v) => 4 - v * 3);
-  const sheenTranslateX = useTransform(gazeX, (v) => v * 36);
-  const sheenTranslateY = useTransform(gazeY, (v) => v * 28);
 
   const crownX = useTransform(gazeX, (v) => v * 13.5 * gain);
   const crownY = useTransform(gazeY, (v) => v * 7.2 * gain);
@@ -300,13 +297,14 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
       >
         <svg
           viewBox="0 0 260 260"
+          shapeRendering="geometricPrecision"
           className={"h-[256px] w-[256px] overflow-visible " + (reduceMotion ? "" : intense ? "sibilia-spin-cw-fast" : "sibilia-spin-cw")}
         >
           <defs>
             <radialGradient id={id + "-aura"}>
-              <stop offset="0%" stopColor={isCracking || revealFlash ? "#fde047" : intense ? "#e879f9" : "#a855f7"} stopOpacity={intense ? ".38" : ".28"} />
-              <stop offset="45%" stopColor="#6b21a8" stopOpacity=".16" />
-              <stop offset="75%" stopColor="#3b0764" stopOpacity=".06" />
+              <stop offset="0%" stopColor={isCracking || revealFlash ? "#fde047" : intense ? "#e879f9" : "#a855f7"} stopOpacity={intense ? ".30" : ".20"} />
+              <stop offset="45%" stopColor="#6b21a8" stopOpacity=".12" />
+              <stop offset="75%" stopColor="#3b0764" stopOpacity=".05" />
               <stop offset="100%" stopColor="#090512" stopOpacity="0" />
             </radialGradient>
             <linearGradient id={id + "-foil"} x1="0" y1="0" x2="1" y2="1">
@@ -317,8 +315,8 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
               <stop offset="100%" stopColor="#683b16" />
             </linearGradient>
             <radialGradient id={id + "-goldAura"}>
-              <stop offset="0%" stopColor="#fff7cc" stopOpacity="0.95" />
-              <stop offset="42%" stopColor="#fde047" stopOpacity="0.45" />
+              <stop offset="0%" stopColor="#fff7cc" stopOpacity="0.88" />
+              <stop offset="42%" stopColor="#fde047" stopOpacity="0.38" />
               <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
             </radialGradient>
           </defs>
@@ -336,12 +334,11 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
             <polygon points="130,58 144,116 202,130 144,144 130,202 116,144 58,130 116,116" strokeWidth=".85" opacity=".48" />
           </g>
 
-          {/* Halos radiales en lugar de feGaussianBlur para 60+ FPS */}
           <g>
-            <circle cx="130" cy="18" r="12" fill={"url(#" + id + "-goldAura)"} opacity=".55" />
-            <circle cx="242" cy="130" r="12" fill={"url(#" + id + "-goldAura)"} opacity=".55" />
-            <circle cx="130" cy="242" r="12" fill={"url(#" + id + "-goldAura)"} opacity=".55" />
-            <circle cx="18" cy="130" r="12" fill={"url(#" + id + "-goldAura)"} opacity=".55" />
+            <circle cx="130" cy="18" r="10" fill={"url(#" + id + "-goldAura)"} opacity=".48" />
+            <circle cx="242" cy="130" r="10" fill={"url(#" + id + "-goldAura)"} opacity=".48" />
+            <circle cx="130" cy="242" r="10" fill={"url(#" + id + "-goldAura)"} opacity=".48" />
+            <circle cx="18" cy="130" r="10" fill={"url(#" + id + "-goldAura)"} opacity=".48" />
           </g>
           <g fill={gold}>
             <path d="M130 8l3.5 10-3.5 10-3.5-10zM252 130l-10 3.5-10-3.5 10-3.5zM130 252l-3.5-10 3.5-10 3.5 10zM8 130l10-3.5 10 3.5-10 3.5z" />
@@ -361,6 +358,7 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
           >
             <svg
               viewBox="0 0 260 260"
+              shapeRendering="geometricPrecision"
               className={"h-full w-full overflow-visible " + (intense ? "sibilia-spin-ccw-fast" : "sibilia-spin-ccw")}
             >
               <g fill="none" stroke={"url(#" + id + "-foil)"} opacity={intense ? "0.75" : "0.48"}>
@@ -390,6 +388,7 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
       >
         <svg
           viewBox="0 0 270 120"
+          shapeRendering="geometricPrecision"
           className={"h-full w-full overflow-visible " + (reduceMotion ? "" : intense ? "sibilia-breathe-fast" : "sibilia-breathe")}
         >
           <defs>
@@ -417,11 +416,11 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
           className="absolute inset-0 pointer-events-none"
           style={{ x: amuletX, y: amuletY, z: 10 }}
         >
-          <svg viewBox="0 0 270 120" className="h-full w-full overflow-visible">
+          <svg viewBox="0 0 270 120" shapeRendering="geometricPrecision" className="h-full w-full overflow-visible">
             <path d="M135 69 151 90 135 113 119 90Z" fill="#06030a" opacity=".75" transform="translate(0 3)" />
             <path d="M135 69 151 90 135 113 119 90Z" fill="#2c1340" stroke={"url(#" + id + "-robeTrim)"} strokeWidth="1.8" />
             <polygon points="135,75 145,90 135,105 125,90" fill="none" stroke="#fde68a" strokeWidth="0.8" opacity=".65" />
-            <circle cx="135" cy="90" r="14" fill={"url(#" + id + "-goldAura)"} opacity={intense || revealFlash ? "0.9" : "0.55"} />
+            <circle cx="135" cy="90" r="11" fill={"url(#" + id + "-goldAura)"} opacity={intense || revealFlash ? "0.75" : "0.4"} />
             <circle cx="135" cy="90" r="5.5" fill={intense || revealFlash ? "#fde047" : "#f5d276"} />
             <circle cx="135" cy="90" r="2.4" fill="#fffbeb" />
           </svg>
@@ -429,8 +428,8 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
       </motion.div>
 
       {/* ====================================================================
-          PLANO Z +10 A +34: CABEZA, MÁSCARA METÁLICA, TERCER OJO Y CORONA
-          (CERO feDropShadow / feGaussianBlur EN ELEMENTOS 3D MÓVILES)
+          PLANO Z +10 A +34: CABEZA, MÁSCARA METÁLICA NÍTIDA, TERCER OJO Y CORONA
+          (SIN RESPLANDOR VELADO SOBRE EL ROSTRO)
           ==================================================================== */}
       <motion.div
         className="relative z-10 flex h-[208px] w-[184px] items-center justify-center"
@@ -444,7 +443,7 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
         }}
         animate={headReaction}
       >
-        <svg viewBox="0 0 200 224" className="h-full w-full overflow-visible">
+        <svg viewBox="0 0 200 224" shapeRendering="geometricPrecision" className="h-full w-full overflow-visible">
           <defs>
             <radialGradient id={id + "-headShadowGrad"} cx="50%" cy="54%" r="52%">
               <stop offset="0%" stopColor="#000000" stopOpacity="0.82" />
@@ -465,9 +464,9 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
               <stop offset="100%" stopColor="#fff4c2" />
             </linearGradient>
             <linearGradient id={id + "-amethyst"} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#b57ae3" />
-              <stop offset="45%" stopColor="#582b7a" />
-              <stop offset="100%" stopColor="#1f0f2e" />
+              <stop offset="0%" stopColor="#9c62cc" />
+              <stop offset="48%" stopColor="#4c236d" />
+              <stop offset="100%" stopColor="#1b0d29" />
             </linearGradient>
             <linearGradient id={id + "-goldFace"} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#fffbe6" />
@@ -476,14 +475,14 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
               <stop offset="68%" stopColor="#ffe694" />
               <stop offset="100%" stopColor="#723e17" />
             </linearGradient>
-            <radialGradient id={id + "-faceLight"} cx="35%" cy="25%" r="82%">
-              <stop offset="0%" stopColor="#5e3478" />
-              <stop offset="52%" stopColor="#22152f" />
-              <stop offset="100%" stopColor="#08060f" />
+            <radialGradient id={id + "-faceLight"} cx="38%" cy="28%" r="78%">
+              <stop offset="0%" stopColor="#4f2b69" />
+              <stop offset="54%" stopColor="#1d1129" />
+              <stop offset="100%" stopColor="#07050d" />
             </radialGradient>
             <radialGradient id={id + "-eyeAura"}>
-              <stop offset="0%" stopColor={eyeGlow} stopOpacity="0.95" />
-              <stop offset="45%" stopColor={eyeGlow} stopOpacity="0.45" />
+              <stop offset="0%" stopColor={eyeGlow} stopOpacity="0.82" />
+              <stop offset="50%" stopColor={eyeGlow} stopOpacity="0.28" />
               <stop offset="100%" stopColor={eyeGlow} stopOpacity="0" />
             </radialGradient>
             <clipPath id={id + "-faceClip"}>
@@ -495,15 +494,15 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
             </clipPath>
           </defs>
 
-          {/* Sombra ambiental liviana en radialGradient (reemplaza feDropShadow) */}
+          {/* Sombra ambiental liviana */}
           <ellipse cx="100" cy="134" rx="92" ry="110" fill={"url(#" + id + "-headShadowGrad)"} />
 
           {/* Capucha Exterior e Interior con Bordado Astral */}
           <path d="M100 10C43 13 19 55 22 122l5 34c4 37 26 57 73 62 47-5 69-25 73-62l5-34c3-67-21-109-78-112Z" fill="#07050c" stroke="#5c3b69" strokeWidth="7" strokeLinejoin="round" transform="translate(0 4)" />
           <path d="M100 10C43 13 19 55 22 122l5 34c4 37 26 57 73 62 47-5 69-25 73-62l5-34c3-67-21-109-78-112Z" fill={"url(#" + id + "-hood)"} stroke={"url(#" + id + "-hoodRim)"} strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M100 22C56 25 37 61 40 119l4 34c3 25 19 41 56 46 37-5 53-21 56-46l4-34c3-58-16-94-60-97Z" fill="#08060e" stroke="#b58654" strokeOpacity=".78" strokeWidth="1.35" />
-          <path d="M33 78C40 40 62 21 89 18M167 78c-7-38-29-57-56-60" fill="none" stroke="#e2bef0" strokeOpacity=".26" strokeWidth="2" />
-          <path d="M27 133c8 34 23 54 46 64M173 133c-8 34-23 54-46 64" fill="none" stroke="#f5d782" strokeOpacity=".55" strokeWidth="1.2" />
+          <path d="M100 22C56 25 37 61 40 119l4 34c3 25 19 41 56 46 37-5 53-21 56-46l4-34c3-58-16-94-60-97Z" fill="#08060e" stroke="#b58654" strokeOpacity=".82" strokeWidth="1.4" />
+          <path d="M33 78C40 40 62 21 89 18M167 78c-7-38-29-57-56-60" fill="none" stroke="#e2bef0" strokeOpacity=".28" strokeWidth="2" />
+          <path d="M27 133c8 34 23 54 46 64M173 133c-8 34-23 54-46 64" fill="none" stroke="#f5d782" strokeOpacity=".58" strokeWidth="1.25" />
 
           {isUltra && (
             <motion.ellipse
@@ -518,41 +517,41 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
           )}
 
           {/* Rostro Base y Facetas Low-Poly */}
-          <path d="M100 42c-33 0-51 24-49 64l5 47c3 25 21 42 44 44 23-2 41-19 44-44l5-47c2-40-16-64-49-64Z" fill={"url(#" + id + "-faceLight)"} stroke="#946a49" strokeWidth="1.2" />
-          <g clipPath={"url(#" + id + "-faceClip)"} opacity=".78">
+          <path d="M100 42c-33 0-51 24-49 64l5 47c3 25 21 42 44 44 23-2 41-19 44-44l5-47c2-40-16-64-49-64Z" fill={"url(#" + id + "-faceLight)"} stroke="#a67954" strokeWidth="1.3" />
+          <g clipPath={"url(#" + id + "-faceClip)"} opacity=".82">
             <path d="M44 72 82 57 93 126 62 153Z" fill="#73488c" opacity=".28" />
-            <path d="m156 72-38-15-11 69 31 27Z" fill="#b07cc9" opacity=".15" />
-            <path d="M54 160q22 14 46 13 24 1 46-13" fill="none" stroke="#deb978" strokeOpacity=".34" />
+            <path d="m156 72-38-15-11 69 31 27Z" fill="#b07cc9" opacity=".18" />
+            <path d="M54 160q22 14 46 13 24 1 46-13" fill="none" stroke="#deb978" strokeOpacity=".42" />
           </g>
 
-          {/* Placas Pómulos de Amatista y Oro */}
-          <path d="m49 78 38-20 13 16-3 66-34 22-17-32Z" fill={"url(#" + id + "-amethyst)"} stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.55" strokeLinejoin="round" />
-          <path d="m151 78-38-20-13 16 3 66 34 22 17-32Z" fill="#21132e" stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.55" strokeLinejoin="round" />
-          <path d="m52 82 31-16 9 12-3 54-28 18-12-24Z" fill="none" stroke="#e2c2f5" strokeOpacity=".42" strokeWidth="1" />
-          <path d="m148 82-31-16-9 12 3 54 28 18 12-24Z" fill="none" stroke="#f7de94" strokeOpacity=".54" strokeWidth="1" />
+          {/* Placas Pómulos de Amatista y Oro (Alto contraste nítido) */}
+          <path d="m49 78 38-20 13 16-3 66-34 22-17-32Z" fill={"url(#" + id + "-amethyst)"} stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.65" strokeLinejoin="round" />
+          <path d="m151 78-38-20-13 16 3 66 34 22 17-32Z" fill="#1e112b" stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.65" strokeLinejoin="round" />
+          <path d="m52 82 31-16 9 12-3 54-28 18-12-24Z" fill="none" stroke="#e2c2f5" strokeOpacity=".48" strokeWidth="1.05" />
+          <path d="m148 82-31-16-9 12 3 54 28 18 12-24Z" fill="none" stroke="#f7de94" strokeOpacity=".6" strokeWidth="1.05" />
 
           {/* Líneas de Lágrimas Astrales bajo los Ojos */}
-          <path d="M69 93v22M131 93v22" stroke={"url(#" + id + "-goldFace)"} strokeWidth="0.9" strokeDasharray="2 2" opacity=".65" />
-          <circle cx="69" cy="119" r="1.4" fill="#fde68a" opacity=".8" />
-          <circle cx="131" cy="119" r="1.4" fill="#fde68a" opacity=".8" />
+          <path d="M69 93v22M131 93v22" stroke={"url(#" + id + "-goldFace)"} strokeWidth="0.95" strokeDasharray="2 2" opacity=".72" />
+          <circle cx="69" cy="119" r="1.45" fill="#fde68a" opacity=".85" />
+          <circle cx="131" cy="119" r="1.45" fill="#fde68a" opacity=".85" />
 
           {/* Arcos Superciliares */}
           <path d="M50 91q17-14 35-5M150 91q-17-14-35-5" fill="none" stroke="#07050c" strokeWidth="10" strokeLinecap="round" />
-          <path d="M51 89q16-10 32-4M149 89q-16-10-32-4" fill="none" stroke="#f5dc98" strokeOpacity=".9" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M51 89q16-10 32-4M149 89q-16-10-32-4" fill="none" stroke="#f5dc98" strokeOpacity=".95" strokeWidth="1.6" strokeLinecap="round" />
 
-          {/* SISTEMA OCULAR VIVO (PARPADEO GPU CSS SIN RE-RENDERS REACT) */}
+          {/* SISTEMA OCULAR VIVO (PARPADEO GPU CSS • PUPILAS NÍTIDAS SIN NIEBLA) */}
           <g clipPath={"url(#" + id + "-eyeSockets)"}>
             <rect x="52" y="76" width="96" height="18" fill="#07030d" />
             <motion.g style={{ x: pupilX, y: pupilY }} animate={eyeReaction}>
               <g className={reduceMotion ? "" : "sibilia-blink"}>
-                <circle cx="69" cy="85" r={intense || revealFlash ? "10" : "7.5"} fill={"url(#" + id + "-eyeAura)"} />
-                <circle cx="131" cy="85" r={intense || revealFlash ? "10" : "7.5"} fill={"url(#" + id + "-eyeAura)"} />
-                <ellipse cx="69" cy="85" rx="4.3" ry="4.2" fill={eyeGlow} opacity="0.92" />
-                <ellipse cx="131" cy="85" rx="4.3" ry="4.2" fill={eyeGlow} opacity="0.92" />
-                <circle cx="69" cy="85" r="2.7" fill="none" stroke="#fef08a" strokeWidth="0.65" opacity={intense || revealFlash ? "0.95" : "0.55"} />
-                <circle cx="131" cy="85" r="2.7" fill="none" stroke="#fef08a" strokeWidth="0.65" opacity={intense || revealFlash ? "0.95" : "0.55"} />
-                <ellipse cx="69" cy="85" rx="1.15" ry="2.3" fill="#1e0936" />
-                <ellipse cx="131" cy="85" rx="1.15" ry="2.3" fill="#1e0936" />
+                <circle cx="69" cy="85" r={intense || revealFlash ? "7" : "5.2"} fill={"url(#" + id + "-eyeAura)"} />
+                <circle cx="131" cy="85" r={intense || revealFlash ? "7" : "5.2"} fill={"url(#" + id + "-eyeAura)"} />
+                <ellipse cx="69" cy="85" rx="4.3" ry="4.2" fill={eyeGlow} opacity="0.96" />
+                <ellipse cx="131" cy="85" rx="4.3" ry="4.2" fill={eyeGlow} opacity="0.96" />
+                <circle cx="69" cy="85" r="2.7" fill="none" stroke="#fef08a" strokeWidth="0.7" opacity={intense || revealFlash ? "0.95" : "0.65"} />
+                <circle cx="131" cy="85" r="2.7" fill="none" stroke="#fef08a" strokeWidth="0.7" opacity={intense || revealFlash ? "0.95" : "0.65"} />
+                <ellipse cx="69" cy="85" rx="1.2" ry="2.35" fill="#17062b" />
+                <ellipse cx="131" cy="85" rx="1.2" ry="2.35" fill="#17062b" />
                 <motion.g style={{ x: glintX, y: glintY }}>
                   <circle cx="67.6" cy="83.5" r="1.2" fill="#ffffff" />
                   <circle cx="129.6" cy="83.5" r="1.2" fill="#ffffff" />
@@ -562,40 +561,25 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
               </g>
             </motion.g>
           </g>
-          <path d="M56 85q12-10 25-2M144 85q-12-10-25-2" fill="none" stroke="#fae29c" strokeOpacity=".75" strokeWidth="1.1" />
+          <path d="M56 85q12-10 25-2M144 85q-12-10-25-2" fill="none" stroke="#fae29c" strokeOpacity=".82" strokeWidth="1.15" />
 
           {/* Mentón y Barboquejo Real */}
-          <path d="m100 72-12 42 12 12 12-12Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff2bd" strokeWidth="1.15" strokeLinejoin="round" />
-          <path d="m66 144 34 13 34-13-34 38Z" fill="#09060f" stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.85" strokeLinejoin="round" />
-          <path d="m100 157v24m-17-21 7 17m27-17-7 17M55 159q16 31 45 34 29-3 45-34" fill="none" stroke="#f6de96" strokeOpacity=".68" strokeWidth="1.15" />
-          <path d="M88 136q12-4 24 0-12 6-24 0Z" fill="#3b1d4e" stroke={"url(#" + id + "-goldFace)"} strokeWidth="0.9" opacity=".88" />
+          <path d="m100 72-12 42 12 12 12-12Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff2bd" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="m66 144 34 13 34-13-34 38Z" fill="#09060f" stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.9" strokeLinejoin="round" />
+          <path d="m100 157v24m-17-21 7 17m27-17-7 17M55 159q16 31 45 34 29-3 45-34" fill="none" stroke="#f6de96" strokeOpacity=".75" strokeWidth="1.2" />
+          <path d="M88 136q12-4 24 0-12 6-24 0Z" fill="#3b1d4e" stroke={"url(#" + id + "-goldFace)"} strokeWidth="0.95" opacity=".92" />
         </svg>
-
-        {/* Brillo Especular por Transform GPU (0 Paint por mousemove) */}
-        {isUltra && !isHibernating && (
-          <div className="absolute inset-4 rounded-full overflow-hidden pointer-events-none mix-blend-screen" style={{ transform: "translateZ(18px)" }}>
-            <motion.div
-              className="absolute -inset-12 pointer-events-none"
-              style={{
-                x: sheenTranslateX,
-                y: sheenTranslateY,
-                background: "radial-gradient(circle at 50% 42%, rgba(255, 247, 205, 0.30) 0%, rgba(216, 180, 254, 0.11) 34%, transparent 64%)",
-                willChange: "transform"
-              }}
-            />
-          </div>
-        )}
 
         {/* PLANO Z +24: PUENTE NASAL Y GEMAS DEL ENTRECEJO (AJNA) */}
         <motion.div
           className="absolute inset-0 pointer-events-none"
           style={{ x: noseX, y: noseY, z: 24 }}
         >
-          <svg viewBox="0 0 200 224" className="h-full w-full overflow-visible">
-            <path d="m100 72-7 39 7 8 7-8Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff3c4" strokeWidth=".95" />
-            <path d="M100 76v35" stroke="#fff9de" strokeOpacity=".8" strokeWidth="1.1" />
-            <polygon points="100,56 106,66 100,74 94,66" fill="#1e0b30" stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.2" />
-            <circle cx="100" cy="65" r={thirdEyeOpen ? "10" : "6"} fill={"url(#" + id + "-eyeAura)"} opacity={thirdEyeOpen ? "0.9" : "0.45"} />
+          <svg viewBox="0 0 200 224" shapeRendering="geometricPrecision" className="h-full w-full overflow-visible">
+            <path d="m100 72-7 39 7 8 7-8Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff3c4" strokeWidth="1" />
+            <path d="M100 76v35" stroke="#fff9de" strokeOpacity=".85" strokeWidth="1.15" />
+            <polygon points="100,56 106,66 100,74 94,66" fill="#1e0b30" stroke={"url(#" + id + "-goldFace)"} strokeWidth="1.25" />
+            <circle cx="100" cy="65" r={thirdEyeOpen ? "6.5" : "4"} fill={"url(#" + id + "-eyeAura)"} opacity={thirdEyeOpen ? "0.7" : "0.3"} />
             <ellipse
               cx="100"
               cy="65"
@@ -614,17 +598,18 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
         >
           <svg
             viewBox="0 0 200 224"
+            shapeRendering="geometricPrecision"
             className={"h-full w-full overflow-visible " + (reduceMotion ? "" : intense ? "sibilia-crown-float-fast" : "sibilia-crown-float")}
           >
             <path d="m48 58-17-39 37 22 32-29 32 29 37-22-17 39-29 8-23-18-23 18Z" fill="#0c0712" opacity=".78" transform="translate(0 5)" />
-            <path d="m48 54-17-39 37 22 32-29 32 29 37-22-17 39-29 8-23-18-23 18Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff4c7" strokeWidth="1.5" strokeLinejoin="round" />
+            <path d="m48 54-17-39 37 22 32-29 32 29 37-22-17 39-29 8-23-18-23 18Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff4c7" strokeWidth="1.55" strokeLinejoin="round" />
             <path d="m59 54 9-13 32 19 32-19 9 13-41-6Z" fill="#fff4c4" opacity=".45" />
-            <path d="m100 18 10 20-10 16-10-16Z" fill={"url(#" + id + "-amethyst)"} stroke="#ffe9a8" strokeWidth="1.4" />
-            <circle cx="100" cy="34" r={intense || revealFlash ? "14" : "9"} fill={"url(#" + id + "-goldAura)"} opacity={intense || revealFlash ? "0.75" : "0.35"} />
-            <path d="m100 21 5 15-5 11-5-11Z" fill={intense || revealFlash ? "#fde047" : "#d8b4fe"} opacity={intense || revealFlash ? ".92" : ".55"} />
-            <circle cx="64" cy="40" r="2.6" fill="#c084fc" stroke="#fff3c4" strokeWidth="0.8" />
-            <circle cx="136" cy="40" r="2.6" fill="#c084fc" stroke="#fff3c4" strokeWidth="0.8" />
-            <path d="m67 45-19-21 8 29m77-8 19-21-8 29" fill="none" stroke="#fff2bc" strokeOpacity=".64" strokeWidth="1.15" />
+            <path d="m100 18 10 20-10 16-10-16Z" fill={"url(#" + id + "-amethyst)"} stroke="#ffe9a8" strokeWidth="1.45" />
+            <circle cx="100" cy="34" r={intense || revealFlash ? "10" : "6.5"} fill={"url(#" + id + "-goldAura)"} opacity={intense || revealFlash ? "0.55" : "0.24"} />
+            <path d="m100 21 5 15-5 11-5-11Z" fill={intense || revealFlash ? "#fde047" : "#d8b4fe"} opacity={intense || revealFlash ? ".92" : ".62"} />
+            <circle cx="64" cy="40" r="2.6" fill="#c084fc" stroke="#fff3c4" strokeWidth="0.85" />
+            <circle cx="136" cy="40" r="2.6" fill="#c084fc" stroke="#fff3c4" strokeWidth="0.85" />
+            <path d="m67 45-19-21 8 29m77-8 19-21-8 29" fill="none" stroke="#fff2bc" strokeOpacity=".68" strokeWidth="1.2" />
             <circle cx="100" cy="36" r="3.4" fill="#fff9db" />
           </svg>
         </motion.div>
@@ -645,6 +630,7 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
         >
           <svg
             viewBox="0 0 70 100"
+            shapeRendering="geometricPrecision"
             className={"h-full w-full overflow-visible " + (reduceMotion ? "" : intense ? "sibilia-hand-l-fast" : "sibilia-hand-l")}
           >
             {(isUltra || intense) && (
@@ -655,10 +641,10 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
             )}
             <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" transform="translate(2 5)" fill="#040208" opacity="0.65" />
             <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" transform="translate(2 3)" fill="#08060e" stroke="#583c6b" strokeWidth="4" strokeLinejoin="round" />
-            <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" fill="#20152e" stroke={"url(#" + id + "-hoodRim)"} strokeWidth="1.4" strokeLinejoin="round" />
-            <path d="m31 51 6 8m8-7 1 9m9-10-3 9" stroke="#f5de96" strokeOpacity=".62" strokeWidth=".9" />
-            <path d="m38 65 6-7 7 7-7 10Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff2b8" strokeWidth="1.1" />
-            <circle cx="44" cy="65" r="9" fill={"url(#" + id + "-goldAura)"} opacity={intense ? "0.85" : "0.45"} />
+            <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" fill="#20152e" stroke={"url(#" + id + "-hoodRim)"} strokeWidth="1.45" strokeLinejoin="round" />
+            <path d="m31 51 6 8m8-7 1 9m9-10-3 9" stroke="#f5de96" strokeOpacity=".68" strokeWidth=".95" />
+            <path d="m38 65 6-7 7 7-7 10Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff2b8" strokeWidth="1.15" />
+            <circle cx="44" cy="65" r="7" fill={"url(#" + id + "-goldAura)"} opacity={intense ? "0.7" : "0.32"} />
             <circle cx="44" cy="65" r="2.4" fill={intense ? "#fde047" : "#fff6d2"} />
           </svg>
         </motion.div>
@@ -670,6 +656,7 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
         >
           <svg
             viewBox="0 0 70 100"
+            shapeRendering="geometricPrecision"
             className={"h-full w-full overflow-visible " + (reduceMotion ? "" : intense ? "sibilia-hand-r-fast" : "sibilia-hand-r")}
             style={reduceMotion ? { transform: "scaleX(-1)" } : undefined}
           >
@@ -681,10 +668,10 @@ const OracleMetaMaskRig = memo(function OracleMetaMaskRig({
             )}
             <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" transform="translate(2 5)" fill="#040208" opacity="0.65" />
             <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" transform="translate(2 3)" fill="#08060e" stroke="#583c6b" strokeWidth="4" strokeLinejoin="round" />
-            <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" fill="#20152e" stroke={"url(#" + id + "-hoodRim)"} strokeWidth="1.4" strokeLinejoin="round" />
-            <path d="m31 51 6 8m8-7 1 9m9-10-3 9" stroke="#f5de96" strokeOpacity=".62" strokeWidth=".9" />
-            <path d="m38 65 6-7 7 7-7 10Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff2b8" strokeWidth="1.1" />
-            <circle cx="44" cy="65" r="9" fill={"url(#" + id + "-goldAura)"} opacity={intense ? "0.85" : "0.45"} />
+            <path d="m48 91-26-25-9-30 9-4 12 22-3-37 9-1 5 34 3-31 9 1-2 34 8-23 8 3-7 35Z" fill="#20152e" stroke={"url(#" + id + "-hoodRim)"} strokeWidth="1.45" strokeLinejoin="round" />
+            <path d="m31 51 6 8m8-7 1 9m9-10-3 9" stroke="#f5de96" strokeOpacity=".68" strokeWidth=".95" />
+            <path d="m38 65 6-7 7 7-7 10Z" fill={"url(#" + id + "-goldFace)"} stroke="#fff2b8" strokeWidth="1.15" />
+            <circle cx="44" cy="65" r="7" fill={"url(#" + id + "-goldAura)"} opacity={intense ? "0.7" : "0.32"} />
             <circle cx="44" cy="65" r="2.4" fill={intense ? "#fde047" : "#fff6d2"} />
           </svg>
         </motion.div>
@@ -737,7 +724,7 @@ window.OracleMetaMaskRig = OracleMetaMaskRig;
     const wrapped = "(function() {\n" + RIG_SIBILIA_SOURCE + "\n})();";
     const compiled = Babel.transform(wrapped, { presets: [["react", { runtime: "classic" }]] }).code;
     (0, eval)(compiled);
-    console.log("%c✦ Rig 3D de Sibilia (Modo GPU + Hibernación) activo.", "color: #c084fc; font-weight: bold;");
+    console.log("%c✦ Rig 3D de Sibilia v2 (Rostro Nítido sin Resplandor + GPU) activo.", "color: #c084fc; font-weight: bold;");
   } else {
     console.error("Babel no está cargado antes de rig_sibilia.js");
   }

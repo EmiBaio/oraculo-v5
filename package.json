@@ -1,8 +1,8 @@
 {
   "name": "oraculo-del-velo-astral",
-  "version": "8.4.0",
+  "version": "10.2.0",
   "private": true,
-  "description": "Build de producción autónomo (sin Babel, sin Tailwind CDN ni unpkg.com) para Oráculo del Velo Astral",
+  "description": "Build de producción v10.2 (78 láminas WebP Rider-Waite-Smith + Enciclopedia Iconográfica + 6 Modalidades + Lazy Bundles + Vendor Local) para Oráculo del Velo Astral",
   "scripts": {
     "build": "node build_prod.mjs",
     "preview": "npx serve dist"

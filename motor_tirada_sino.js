@@ -1,8 +1,11 @@
 // ============================================================================
-// ARCHIVO: motor_tirada_sino.js
+// ARCHIVO: motor_tirada_sino.js (v5 • Puente UX Inteligente por Enfoque)
 // Motor Ritual y Visual de "La Balanza Sí o No" (Pulso Único 1 Carta + Balanza Trina 3 Cartas)
 // Flex Shell Real (Barra Fija Fuera del Scroll) • 60 FPS GPU • Guardián Anti-Compulsión
-// Compatible 100% con protocolo local file:/// (Babel aislado, cero CORS)
+// + Puente contextual inteligente: Amor -> Tarot del Amor (6), Decisión -> Tirada en Cruz (5),
+//   Trabajo/Dinero -> Cruz Celta (10), General -> Tres Lunas
+// + Botón nativo React "Simbología de la Carta" debajo de cada carta (1 y 3 cartas)
+// Compatible 100% con protocolo local file:/// (Babel aislado, cero CORS, cero backslashes)
 // ============================================================================
 
 const MOTOR_TIRADA_SINO_SOURCE = `
@@ -11,9 +14,8 @@ const Motion = window.Motion || {};
 const { motion, AnimatePresence } = Motion;
 
 const sound = window.sound;
-const ArtV1B = window.ArcanaDioramaArt;
+const TarotCardArt = window.TarotCardArt || window.ArcanaDioramaArt;
 
-// Copia segura al portapapeles: delega en window.copyTextSafe (motor_tarot.js)
 function copyTextSafe(text) {
   if (!text) return Promise.resolve(false);
   if (typeof window.copyTextSafe === "function") {
@@ -23,6 +25,18 @@ function copyTextSafe(text) {
     return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
   }
   return Promise.resolve(false);
+}
+
+function getCardHref(cardOrId, isRev) {
+  if (typeof window !== "undefined" && window.TarotRouter && typeof window.TarotRouter.getCardUrl === "function") {
+    return window.TarotRouter.getCardUrl(cardOrId, { isReversed: Boolean(isRev) });
+  }
+  const id = typeof cardOrId === "object" && cardOrId !== null ? cardOrId.id : cardOrId;
+  return "carta.html?arcano=" + encodeURIComponent(id) + (isRev ? "&modo=sombra" : "");
+}
+
+function getCardSimbologiaHref(cardOrId, isRev) {
+  return getCardHref(cardOrId, Boolean(isRev)) + "#simbologia-ilustracion";
 }
 
 // --- Íconos SVG aislados ---
@@ -44,6 +58,26 @@ const SunIcon = ({ className = "w-4 h-4" }) => (
 const MoonIcon = ({ className = "w-4 h-4" }) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+  </svg>
+);
+const HeartIcon = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+  </svg>
+);
+const PlusCrossIcon = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 3v18"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+  </svg>
+);
+const CrossIcon = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="6"/><path d="M12 2v20"/><path d="M2 12h20"/>
+  </svg>
+);
+const EyeIcon = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
   </svg>
 );
 const FlameIcon = ({ className = "w-4 h-4" }) => (
@@ -82,7 +116,6 @@ const CloseIcon = ({ className = "w-5 h-5" }) => (
   </svg>
 );
 
-// Estilos visuales exactos por sello (solo opacidades válidas Tailwind v3)
 const SEAL_STYLES = {
   YES_STRONG: {
     border: "border-emerald-400/80",
@@ -140,9 +173,34 @@ const DOMAINS_LIST = [
   { id: "decision", label: "Decisión", sigil: "♎" }
 ];
 
-// ============================================================================
-// 1. DIÁLOGOS DE SIBILIA Y AUDIO ÁGIL PARA LA BALANZA SÍ O NO
-// ============================================================================
+const SINO_QUESTION_BANK = {
+  general: [
+    "¿Es buen momento para avanzar con este plan este mes?",
+    "¿Me conviene dar el primer paso esta semana?",
+    "¿Conviene esperar un poco más antes de definir?"
+  ],
+  love: [
+    "¿Es buen momento para acercarme o escribirle hoy?",
+    "¿Hay reciprocidad genuina hacia mí en este momento?",
+    "¿Me conviene apostar por este vínculo en esta etapa?"
+  ],
+  work: [
+    "¿Me conviene aceptar esta propuesta laboral?",
+    "¿Es buen momento para pedir una mejora o cambio?",
+    "¿Este proyecto tiene base sólida para despegar este mes?"
+  ],
+  money: [
+    "¿Es buen momento para hacer esta compra o inversión?",
+    "¿Este acuerdo económico me va a resultar favorable?",
+    "¿Conviene cerrar este negocio esta semana?"
+  ],
+  decision: [
+    "¿Me conviene elegir el camino nuevo ahora?",
+    "¿Tengo ya toda la claridad necesaria para decidir hoy?",
+    "¿Decir que sí a esta oportunidad suma a mi paz?"
+  ]
+};
+
 function getSiNoDialogue(phase, subMode, actIndex, domain) {
   const domObj = DOMAINS_LIST.find(function (d) { return d.id === domain; }) || DOMAINS_LIST[0];
   const domTxt = domain && domain !== "general" ? (" sobre " + domObj.label) : "";
@@ -189,9 +247,6 @@ function playSiNoShuffleAudio(subMode, actIndex) {
   return timers;
 }
 
-// ============================================================================
-// 2. BANDEJA DE 3 PLATILLOS (SOLO EN MODO BALANZA TRINA • 0 RECORTE EN 360px)
-// ============================================================================
 const SiNoAltarTray = memo(function SiNoAltarTray({ pickedCards, currentAct, phase }) {
   return (
     <motion.div
@@ -213,8 +268,8 @@ const SiNoAltarTray = memo(function SiNoAltarTray({ pickedCards, currentAct, pha
               (isSealed
                 ? "bg-gradient-to-r from-[#07231c] via-[#131026] to-[#07231c] border-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.3)]"
                 : isCurrent
-                ? "bg-[#160b2a] border-amber-400/80 shadow-[0_0_10px_rgba(251,191,36,0.22)]"
-                : "bg-[#080410] border-white/15 opacity-75")
+                  ? "bg-[#160b2a] border-amber-400/80 shadow-[0_0_10px_rgba(251,191,36,0.22)]"
+                  : "bg-[#080410] border-white/15 opacity-75")
             }
           >
             <span
@@ -236,9 +291,6 @@ const SiNoAltarTray = memo(function SiNoAltarTray({ pickedCards, currentAct, pha
   );
 });
 
-// ============================================================================
-// 3. MODAL DE ENCUADRE RÁPIDO + GUARDIÁN ANTI-COMPULSIÓN DE SIBILIA
-// ============================================================================
 const SiNoSetupModal = memo(function SiNoSetupModal({
   isOpen,
   initialSubMode = "single",
@@ -246,7 +298,9 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
   initialQuestion = "",
   onClose,
   onStart,
-  onStartTrina
+  onStartTrina,
+  onStartAmor,
+  onStartCruz
 }) {
   const [subMode, setSubMode] = useState(initialSubMode);
   const [domain, setDomain] = useState(initialDomain);
@@ -313,15 +367,17 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
             transition={{ duration: 0.24 }}
             className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-3xl bg-[#090513] border-2 border-[#d4af37]/75 shadow-[0_24px_70px_rgba(0,0,0,0.95)] overflow-hidden text-amber-50 select-text"
           >
-            {/* Cabecera fija */}
             <header className="flex-shrink-0 px-5 sm:px-6 py-4 bg-gradient-to-b from-[#170c2b] to-[#090513] border-b border-amber-500/25 flex items-center justify-between gap-3">
               <div>
                 <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-[0.12em] text-emerald-300 font-bold flex items-center gap-1.5">
                   <ScaleIcon className="w-3.5 h-3.5" /> Oráculo de Respuesta Directa
                 </span>
-                <h2 style={{ fontFamily: "'Cinzel', Georgia, serif" }} className="text-xl sm:text-2xl text-amber-200 font-bold leading-tight mt-0.5">
+                <h2 style={{ fontFamily: "'Cinzel', 'Cinzel Fallback', Georgia, serif" }} className="text-xl sm:text-2xl text-amber-200 font-bold leading-tight mt-0.5">
                   La Balanza Sí o No
                 </h2>
+                <p style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs text-purple-200/80 mt-0.5">
+                  Balanza calibrada sobre los 22 Arcanos Mayores
+                </p>
               </div>
               <button
                 type="button"
@@ -333,9 +389,7 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
               </button>
             </header>
 
-            {/* Cuerpo */}
             <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-5" style={{ WebkitOverflowScrolling: "touch" }}>
-              {/* 1. Selector de precisión: 1 Carta vs 3 Cartas */}
               <div className="space-y-2">
                 <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-[13px] uppercase tracking-[0.1em] text-amber-300/90 font-bold block">
                   1. Elegí el nivel de precisión
@@ -389,7 +443,6 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
                 </div>
               </div>
 
-              {/* 2. Área de la pregunta */}
               <div className="space-y-2">
                 <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-[13px] uppercase tracking-[0.1em] text-amber-300/90 font-bold block">
                   2. Enfoque de tu consulta
@@ -417,7 +470,6 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
                 </div>
               </div>
 
-              {/* 3. Pregunta opcional privada */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="sino-question-input" style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs sm:text-[13px] uppercase tracking-[0.1em] text-amber-300/90 font-bold">
@@ -436,9 +488,37 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
                   style={{ userSelect: "text", WebkitUserSelect: "text" }}
                   className="w-full px-4 py-2.5 rounded-xl bg-[#05020a] border border-amber-500/40 focus:border-amber-300 focus:outline-none text-sm sm:text-base text-amber-50 placeholder:text-amber-200/60 select-text"
                 />
+                <div className="pt-1 space-y-1.5">
+                  <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-[11px] uppercase tracking-[0.08em] text-emerald-200/80 block">
+                    ✦ Ideas para preguntar (tocá para completar):
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(SINO_QUESTION_BANK[domain] || SINO_QUESTION_BANK.general).map(function (qText) {
+                      const picked = question.trim() === qText;
+                      return (
+                        <button
+                          key={qText}
+                          type="button"
+                          onClick={function () {
+                            sound && sound.playHarpNote && sound.playHarpNote(3);
+                            setQuestion(qText);
+                          }}
+                          style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+                          className={
+                            "text-left px-2.5 py-1 rounded-full text-xs border transition-colors cursor-pointer " +
+                            (picked
+                              ? "bg-emerald-400/25 border-emerald-300 text-emerald-100 font-semibold"
+                              : "bg-white/[0.04] hover:bg-emerald-500/15 border-emerald-400/35 text-amber-100/85 hover:text-emerald-50")
+                          }
+                        >
+                          {qText}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {/* Guardián Anti-Compulsión de Sibilia (no bloqueante) */}
               {compulsionAlert && compulsionAlert.triggered && (
                 <div className="p-4 rounded-2xl bg-gradient-to-r from-[#220e38] via-[#130824] to-[#220e38] border border-purple-400/65 space-y-3">
                   <div className="flex items-start gap-2.5">
@@ -453,7 +533,25 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {onStartTrina && (
+                    {domain === "love" && onStartAmor ? (
+                      <button
+                        type="button"
+                        onClick={function () { onClose && onClose(); onStartAmor(); }}
+                        style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+                        className="px-3.5 py-1.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/75 text-rose-100 text-xs uppercase tracking-wider font-bold cursor-pointer transition-colors"
+                      >
+                        ♥ Abrir Tarot del Amor (6 Cartas)
+                      </button>
+                    ) : domain === "decision" && onStartCruz ? (
+                      <button
+                        type="button"
+                        onClick={function () { onClose && onClose(); onStartCruz(); }}
+                        style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+                        className="px-3.5 py-1.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/75 text-sky-100 text-xs uppercase tracking-wider font-bold cursor-pointer transition-colors"
+                      >
+                        ✚ Abrir La Tirada en Cruz (5 Cartas)
+                      </button>
+                    ) : onStartTrina ? (
                       <button
                         type="button"
                         onClick={function () { onClose && onClose(); onStartTrina(); }}
@@ -462,7 +560,7 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
                       >
                         ☽ Abrir El Hilo de las Tres Lunas
                       </button>
-                    )}
+                    ) : null}
                     <button
                       type="button"
                       onClick={function () { handleLaunch(true); }}
@@ -476,7 +574,6 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
               )}
             </div>
 
-            {/* Footer de acción */}
             <div className="flex-shrink-0 px-5 sm:px-6 py-4 bg-[#07040f] border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
@@ -503,14 +600,11 @@ const SiNoSetupModal = memo(function SiNoSetupModal({
   );
 });
 
-// ============================================================================
-// 4. MINI DIORAMA 2.5D LIGERO PARA LAS CARTAS DE LA BALANZA SÍ O NO
-// ============================================================================
 const SiNoMiniCard = memo(function SiNoMiniCard({ card, quality, size = "md", onTogglePolarity }) {
   const isRev = Boolean(card && card.isReversed);
   const sizeCls = size === "lg"
-    ? "w-[208px] h-[330px] sm:w-[236px] sm:h-[374px]"
-    : "w-[154px] h-[244px] sm:w-[174px] sm:h-[276px]";
+    ? "w-[196px] h-[342px] sm:w-[222px] sm:h-[386px]"
+    : "w-[146px] h-[254px] sm:w-[166px] sm:h-[288px]";
 
   return (
     <div className="flex flex-col items-center gap-2.5 select-none">
@@ -530,17 +624,8 @@ const SiNoMiniCard = memo(function SiNoMiniCard({ card, quality, size = "md", on
             transition: "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)"
           }}
         >
-          <div className="absolute inset-1 rounded-xl overflow-hidden">
-            {ArtV1B && <ArtV1B card={card} layer="background" quality={quality} />}
-          </div>
-          <div className="absolute inset-0 pointer-events-none">
-            {ArtV1B && <ArtV1B card={card} layer="midground" quality={quality} />}
-          </div>
-          <div className="absolute inset-0 pointer-events-none">
-            {ArtV1B && <ArtV1B card={card} layer="character" quality={quality} />}
-          </div>
-          <div className="absolute inset-0 pointer-events-none">
-            {ArtV1B && <ArtV1B card={card} layer="frame" quality={quality} />}
+          <div className="absolute inset-1 rounded-xl overflow-hidden pointer-events-none">
+            {TarotCardArt && <TarotCardArt card={card} />}
           </div>
         </div>
       </div>
@@ -561,19 +646,33 @@ const SiNoMiniCard = memo(function SiNoMiniCard({ card, quality, size = "md", on
           <span>{isRev ? "Ver en Luz" : "Ver en Sombra"}</span>
         </button>
       )}
+
+      <a
+        href={getCardSimbologiaHref(card, isRev)}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+        className={
+          "btn-simbologia-lamina inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d4af37]/75 bg-gradient-to-r from-[#121c38] via-[#1c2b54] to-[#121c38] text-amber-100 hover:text-white hover:border-amber-300 hover:scale-105 font-semibold uppercase tracking-[0.07em] shadow-[0_6px_18px_rgba(212,175,55,0.22)] transition-all duration-200 cursor-pointer no-underline whitespace-nowrap " +
+          (size === "lg" ? "px-4 py-2 text-xs" : "px-3.5 py-1.5 text-[11px]")
+        }
+      >
+        <EyeIcon className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
+        <span>Simbología de la Carta</span>
+      </a>
     </div>
   );
 });
 
-// ============================================================================
-// 5. VISTA DE REVELACIÓN SÍ O NO (FLEX SHELL REAL • 1 Y 3 CARTAS)
-// ============================================================================
 const SiNoRevealView = memo(function SiNoRevealView({
   result,
   quality,
   onToggleCardPolarity,
   onNewSiNo,
   onSwitchToTrina,
+  onSwitchToAmor,
+  onSwitchToCruz,
+  onSwitchToCruzCelta,
   onReset,
   onOpenGrimoire,
   onSealBurst
@@ -664,6 +763,58 @@ const SiNoRevealView = memo(function SiNoRevealView({
 
   const st = SEAL_STYLES[result.seal.code] || SEAL_STYLES.VEILED;
   const isTriad = result.mode === "triad";
+  const dom = result.domain || "general";
+
+  // Puente contextual inteligente según el enfoque de la consulta
+  const nextStepBridge = (function resolveBridge() {
+    if (dom === "love" && onSwitchToAmor) {
+      return {
+        prompt: "¿Querés ver qué siente la otra persona, lo que no se dice y el horizonte real del vínculo?",
+        label: "Profundizar con Tarot del Amor (6 Cartas)",
+        icon: HeartIcon,
+        onClick: onSwitchToAmor,
+        boxCls: "bg-rose-950/35 border-rose-400/45",
+        btnCls: "bg-gradient-to-r from-[#59122e] via-[#fb7185] to-[#59122e] text-[#11030b] border-rose-200 font-black shadow-[0_0_18px_rgba(251,113,133,0.35)]",
+        secondaryLabel: onSwitchToCruzCelta ? "Ver mapa completo en Cruz Celta (10)" : null,
+        secondaryClick: onSwitchToCruzCelta
+      };
+    }
+    if (dom === "decision" && onSwitchToCruz) {
+      return {
+        prompt: "¿Necesitás pesar A Favor vs. En Contra y obtener un plan concreto para las próximas 72 horas?",
+        label: "Evaluar con La Tirada en Cruz (5 Cartas)",
+        icon: PlusCrossIcon,
+        onClick: onSwitchToCruz,
+        boxCls: "bg-sky-950/35 border-sky-400/45",
+        btnCls: "bg-gradient-to-r from-[#0e325c] via-[#38bdf8] to-[#0e325c] text-[#050814] border-sky-200 font-black shadow-[0_0_18px_rgba(56,189,248,0.35)]",
+        secondaryLabel: onSwitchToCruzCelta ? "Radiografía de 10 cartas (Cruz Celta)" : null,
+        secondaryClick: onSwitchToCruzCelta
+      };
+    }
+    if ((dom === "work" || dom === "money") && onSwitchToCruzCelta) {
+      return {
+        prompt: "¿Querés una radiografía completa de tu momento laboral o patrimonial con 4 ejes cruzados y Dossier PDF?",
+        label: "Abrir La Cruz Celta (10 Cartas)",
+        icon: CrossIcon,
+        onClick: onSwitchToCruzCelta,
+        boxCls: "bg-amber-950/30 border-amber-400/45",
+        btnCls: "bg-gradient-to-r from-[#7a5410] via-[#f3d06b] to-[#7a5410] text-[#09050e] border-amber-100 font-black shadow-[0_0_18px_rgba(251,191,36,0.35)]",
+        secondaryLabel: onSwitchToCruz ? "O pesar pros y contras en Tirada en Cruz (5)" : null,
+        secondaryClick: onSwitchToCruz
+      };
+    }
+    return {
+      prompt: "¿Necesitás ver el trasfondo completo (Pasado, Presente y Futuro) de esta situación?",
+      label: "Profundizar en Tres Lunas",
+      icon: MoonIcon,
+      onClick: onSwitchToTrina,
+      boxCls: "bg-purple-950/35 border-purple-400/35",
+      btnCls: "bg-purple-500/25 hover:bg-purple-500/40 border-purple-300/65 text-purple-100 font-bold",
+      secondaryLabel: onSwitchToAmor ? "♥ ¿Es tema afectivo? Ir al Tarot del Amor" : null,
+      secondaryClick: onSwitchToAmor
+    };
+  })();
+  const BridgeIcon = nextStepBridge.icon;
 
   return (
     <motion.div
@@ -675,7 +826,6 @@ const SiNoRevealView = memo(function SiNoRevealView({
         background: "radial-gradient(ellipse at 50% 15%, #1c0f34 0%, #090510 58%, #040207 100%)"
       }}
     >
-      {/* BARRA SUPERIOR FIJA FUERA DEL SCROLL (0 SOLAPAMIENTO EN MÓVIL Y PC) */}
       <div className="flex-shrink-0 z-50 w-full bg-[#07040f] border-b border-[#d4af37]/50 shadow-[0_10px_28px_rgba(0,0,0,0.92)] px-3 sm:px-6 py-2 sm:py-2.5">
         <div className="max-w-6xl xl:max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -720,14 +870,12 @@ const SiNoRevealView = memo(function SiNoRevealView({
         </div>
       </div>
 
-      {/* CUERPO SCROLLEABLE INDEPENDIENTE */}
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-24"
         style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
       >
         <div className="max-w-6xl xl:max-w-7xl mx-auto space-y-7">
-          {/* 1. SELLO DEL VEREDICTO + BARRA DE LA BALANZA */}
           <section
             style={{ boxShadow: st.glow }}
             className={"rounded-3xl bg-gradient-to-r " + st.bg + " border-2 " + st.border + " p-5 sm:p-7 text-center space-y-4"}
@@ -760,7 +908,6 @@ const SiNoRevealView = memo(function SiNoRevealView({
               {result.headline}
             </p>
 
-            {/* Barra visual de inclinación de la Balanza */}
             <div className="max-w-lg mx-auto pt-2 space-y-1.5">
               <div className="flex items-center justify-between text-xs uppercase tracking-[0.1em] font-bold" style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}>
                 <span className="text-rose-300/90">No</span>
@@ -784,7 +931,6 @@ const SiNoRevealView = memo(function SiNoRevealView({
             </div>
           </section>
 
-          {/* 2. CARTAS REVELADAS (1 CARTA O 3 CARTAS EN BALANZA) */}
           {!isTriad && result.card && (
             <section className="rounded-3xl bg-[#0c0717]/95 border border-[#d4af37]/55 p-6 sm:p-8 flex flex-col lg:flex-row items-center lg:items-start gap-6 lg:gap-8">
               <div className="flex-shrink-0">
@@ -803,7 +949,7 @@ const SiNoRevealView = memo(function SiNoRevealView({
                       Arcano Mayor {result.cardData.numeral} • {result.cardData.isReversed ? "Faz Lunar (Sombra)" : "Faz Solar (Luz)"}
                     </span>
                     <a
-                      href={(window.TarotRouter && window.TarotRouter.getCardUrl) ? window.TarotRouter.getCardUrl(result.card, { isReversed: result.cardData.isReversed }) : ("carta.html?arcano=" + result.card.id + (result.cardData.isReversed ? "&modo=sombra" : ""))}
+                      href={getCardHref(result.card, result.cardData.isReversed)}
                       style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
                       className="px-3 py-1 rounded-full bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/50 text-purple-200 text-xs uppercase tracking-wider transition-colors"
                     >
@@ -835,7 +981,6 @@ const SiNoRevealView = memo(function SiNoRevealView({
 
           {isTriad && Array.isArray(result.items) && (
             <section className="space-y-5">
-              {/* Síntesis unificada de las 3 cartas */}
               <div className="p-5 sm:p-6 rounded-3xl bg-[#090513]/95 border border-[#d4af37]/55 space-y-2.5">
                 <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-xs uppercase tracking-[0.12em] text-amber-300 font-bold block">
                   ✦ Lectura Conjunta de los Tres Platillos
@@ -851,7 +996,6 @@ const SiNoRevealView = memo(function SiNoRevealView({
                 )}
               </div>
 
-              {/* Las 3 cartas en grilla */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {result.items.map(function (it, idx) {
                   const itemStyle = SEAL_STYLES[it.seal.code] || SEAL_STYLES.VEILED;
@@ -891,7 +1035,7 @@ const SiNoRevealView = memo(function SiNoRevealView({
                         </div>
 
                         <a
-                          href={(window.TarotRouter && window.TarotRouter.getCardUrl) ? window.TarotRouter.getCardUrl(it.card, { isReversed: it.data.isReversed }) : ("carta.html?arcano=" + it.card.id + (it.data.isReversed ? "&modo=sombra" : ""))}
+                          href={getCardHref(it.card, it.data.isReversed)}
                           style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
                           className="mt-2 inline-block text-xs uppercase tracking-[0.08em] text-purple-300 hover:text-amber-300 transition-colors"
                         >
@@ -905,7 +1049,6 @@ const SiNoRevealView = memo(function SiNoRevealView({
             </section>
           )}
 
-          {/* 3. LA LLAVE DE ACCIÓN + HORIZONTE TEMPORAL */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-5 rounded-2xl bg-[#0b0618] border border-emerald-400/45 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -948,25 +1091,39 @@ const SiNoRevealView = memo(function SiNoRevealView({
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-purple-950/35 border border-purple-400/35 space-y-2">
-                <p className="text-xs sm:text-sm text-purple-100/90 italic">
-                  ¿Necesitás ver el trasfondo completo (Pasado, Presente y Futuro) de esta situación?
+              <div className={"p-4 rounded-2xl border space-y-2.5 " + nextStepBridge.boxCls}>
+                <span style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }} className="text-[11px] uppercase tracking-[0.12em] text-amber-300 font-bold block">
+                  ✦ Siguiente Escalón Recomendado
+                </span>
+                <p className="text-xs sm:text-sm text-amber-100/95 italic leading-relaxed">
+                  {nextStepBridge.prompt}
                 </p>
-                {onSwitchToTrina && (
-                  <button
-                    type="button"
-                    onClick={onSwitchToTrina}
-                    style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/65 text-purple-100 text-xs uppercase tracking-wider font-bold cursor-pointer transition-colors"
-                  >
-                    <MoonIcon className="w-3.5 h-3.5" /> Profundizar en Tres Lunas
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {nextStepBridge.onClick && (
+                    <button
+                      type="button"
+                      onClick={nextStepBridge.onClick}
+                      style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+                      className={"inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs uppercase tracking-wider cursor-pointer hover:scale-[1.03] transition-transform " + nextStepBridge.btnCls}
+                    >
+                      <BridgeIcon className="w-3.5 h-3.5" /> {nextStepBridge.label}
+                    </button>
+                  )}
+                  {nextStepBridge.secondaryLabel && nextStepBridge.secondaryClick && (
+                    <button
+                      type="button"
+                      onClick={nextStepBridge.secondaryClick}
+                      style={{ fontFamily: "'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, sans-serif" }}
+                      className="text-xs text-amber-200/90 hover:text-amber-200 underline cursor-pointer px-1"
+                    >
+                      {nextStepBridge.secondaryLabel}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </section>
 
-          {/* 4. BOTONERA DE CIERRE */}
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
@@ -1016,7 +1173,7 @@ window.SiNoSpreadEngine = {
     const wrapped = "(function() {\n" + MOTOR_TIRADA_SINO_SOURCE + "\n})();";
     const compiled = Babel.transform(wrapped, { presets: [["react", { runtime: "classic" }]] }).code;
     (0, eval)(compiled);
-    console.log("%c✦ Motor de La Balanza Sí o No (1 y 3 Cartas • 60 FPS GPU) compilado y activo.", "color: #34d399; font-weight: bold;");
+    console.log("%c✦ Motor de La Balanza Sí o No v5 (Puentes Contextuales + Simbología RWS) activo.", "color: #34d399; font-weight: bold;");
   } else {
     console.error("Babel no está cargado antes de motor_tirada_sino.js");
   }

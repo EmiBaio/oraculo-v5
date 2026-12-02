@@ -363,7 +363,7 @@
       if (rev) {
         const lunarSource =
           (window.DATOS_LUNA && window.DATOS_LUNA.find((c) => Number(c.id) === numId)) ||
-          baseReversed[numId] ||
+          (window.REVERSED_DATA && window.REVERSED_DATA[numId]) ||
           baseCard.reversed;
 
         if (lunarSource) {
